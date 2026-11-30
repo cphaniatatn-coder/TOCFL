@@ -36,6 +36,6 @@ dari halaman **Hasil**. Selama URL penerima belum diisi, data hanya tersimpan di
 
 - Siswa dikenali dari kode acak di perangkatnya (`uid`, tampil sebagai "Kode siswa" di halaman Hasil). Ganti HP/browser
   = siswa baru, jadi minta siswa memakai satu perangkat dari awal sampai akhir.
-- Mode admin: ketik nama **admin** di Data diri → semua bab terbuka, tidak ada data yang dikirim (untuk mencoba tampilan).
+- Mode admin: ketik nama **CPadmin** di Data diri (huruf besar/kecil bebas; "admin" saja tidak lagi membuka mode admin) → semua bab terbuka, tidak ada data yang dikirim (untuk mencoba tampilan).
 - URL `/exec` ada di kode app yang publik; skrip menolak format yang salah & menetralkan rumus, tapi periksa Sheet sebelum analisis.
 - Bila `kirim_siswa.gs` diubah: **Deploy → Kelola deployment → edit (pensil) → Versi baru → Deploy** (URL tetap sama).

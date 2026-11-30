@@ -216,7 +216,7 @@ const Siswa = {
     for (const k of ['nama', 'email', 'asal', 'wa']) p[k] = ((document.getElementById('p-' + k) || {}).value || '').trim();
     if (p.pernah !== 0) delete p.lulus;
     if (!p.nama) return App.toast('Isi nama atau inisialmu.');
-    if (p.nama.toLowerCase() === 'admin') return this.masukAdmin();
+    if (p.nama.toLowerCase() === 'cpadmin') return this.masukAdmin();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return App.toast('Isi alamat email yang benar.');
     const wajib = ['usia', 'mandarin', 'lama', 'pernah', 'rencana', 'tujuan', 'cara', 'wawancara', ...(p.pernah === 0 ? ['lulus'] : [])];
     if (wajib.some(k => p[k] == null)) return App.toast('Jawab semua pertanyaan dulu.');
@@ -355,9 +355,9 @@ const Siswa = {
     App.go('#/');
   },
 
-  /* ===== Mode admin (ketik nama "admin" di Data diri): semua bab terbuka, data tidak dikirim ===== */
+  /* ===== Mode admin (ketik nama "CPadmin" (huruf besar/kecil bebas) di Data diri): semua bab terbuka, data tidak dikirim ===== */
   masukAdmin() {
-    Store.set(SISWA_KEY, { admin: true, profil: { nama: 'admin' }, tempat: { cara: 'admin', mulai: 'A01' }, mulaiWaktu: Date.now() });
+    Store.set(SISWA_KEY, { admin: true, profil: { nama: 'CPadmin' }, tempat: { cara: 'admin', mulai: 'A01' }, mulaiWaktu: Date.now() });
     App.go('#/'); this.renderHome();
   },
   adminMulai(m) { this.set({ tempat: Object.assign({}, this.get().tempat, { mulai: m }) }); this.renderHome(); },
