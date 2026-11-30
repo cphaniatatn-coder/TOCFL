@@ -1,12 +1,12 @@
 # Panduan: hasil tampilan siswa → Google Sheet
 
 Tampilan siswa mengirim data **otomatis** setelah: data diri disimpan, setiap tahap tes penempatan, setiap percobaan
-Tes Bab, setiap kali siswa mencapai tahap baru di sebuah bab, tes akhir, dan evaluasi. Siswa juga bisa mengirim ulang
+Tes Bab, setiap kali siswa mencapai tahap baru di sebuah bab, dan evaluasi. Siswa juga bisa mengirim ulang
 dari halaman **Hasil**. Selama URL penerima belum diisi, data hanya tersimpan di perangkat siswa ("Belum terkirim").
 
 ## Pasang sekali (±5 menit)
 
-1. Buka <https://sheets.new> → beri nama, mis. **Hasil Siswa Modul TOCFL**. Pakai Sheet BARU (terpisah dari Sheet modul mini).
+1. Buka <https://sheets.new> → beri nama, mis. **Hasil Siswa Modul TOCFL**. Pakai Sheet BARU.
 2. Menu **Ekstensi → Apps Script**.
 3. Hapus isi `Code.gs`, tempel seluruh isi `_kerja/siswa/kirim_siswa.gs`, lalu klik **Simpan**.
 4. **Deploy → Deployment baru** → roda gigi → **Aplikasi web**:
@@ -23,8 +23,8 @@ dari halaman **Hasil**. Selama URL penerima belum diisi, data hanya tersimpan di
 | Sheet | Satu baris = | Isi |
 |---|---|---|
 | **Siswa** | satu siswa | nama, email, WhatsApp, asal, data diri (usia, penilaian diri, lama belajar, TOCFL, rencana, tujuan, cara belajar), **bersedia wawancara**, cara penempatan & bab mulai, bab sekarang, jumlah bab lulus, posisi & waktu aktif terakhir |
-| **Penempatan** | siswa × tahap (A0/A1/A2) | paket A, skor %, lulus tahap (≥ 80%), benar/dari, 聽力 %, 閱讀 %, detik, q1–q20 (1 = benar), j1–j20 (huruf jawaban asli) |
-| **TesAkhir** | siswa × volume | paket B, skor %, benar/dari, 聽力 %, 閱讀 %, detik, q1–q20, j1–j20 |
+| **Penempatan** | satu siswa (tahap = `tes`) | hanya siswa yang mengerjakan tes penempatan: skor %, benar/dari, 聽力 %, 閱讀 %, detik, q1–q18 (1 = benar), j1–j18 (huruf jawaban asli). Kolom paket & lulus_tahap tidak dipakai. Titik mulai ada di sheet Siswa (mulai_bab). |
+| **TesAkhir** | — | tidak dipakai lagi (tes akhir dihapus 2026-11-30); sheet ini dibiarkan kosong saja (Apps Script membuatnya lagi bila dihapus) |
 | **Bab** | siswa × bab yang pernah dibuka | tahap, refleksi selesai, Tes Bab (terbaik/terakhir/jumlah), lulus & waktunya, nilai tugas, Tes Kosakata, menit belajar |
 | **TesBab** | satu percobaan Tes Bab | bab, percobaan ke-, skor %, 聽力 %, 閱讀 %, detik, waktu |
 | **Evaluasi** | satu siswa | e1–e9 (Likert 1–5) + 3 jawaban terbuka |
