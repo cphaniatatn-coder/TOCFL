@@ -2,8 +2,7 @@
 
 Keputusan Carli 2026-11-26/30: isi = seluruh Vol.1–3 (A01–C67) apa adanya; bedanya hanya:
   - bab terkunci: bab berikutnya terbuka setelah Tes Bab bab sebelumnya ≥ 80%;
-  - data diri → titik mulai: sertifikat TOCFL → langsung diarahkan; belum pernah belajar → A01; sudah belajar tetapi
-    belum tahu levelnya → tes penempatan adaptif dari soal latihan bab A01–B46 (logika di siswa.js, objek Tempat);
+  - titik mulai tanpa tes (keputusan Carli 2026-11-30): sertifikat TOCFL → sesuai level; belum tahu level → A01;
   - evaluasi modul setelah satu volume lulus (tanpa tes akhir);
   - data siswa tersimpan di perangkat (awalan tocflsiswa_) dan terkirim otomatis ke Google Sheet;
   - Bahasa Indonesia saja. TIDAK ada kaitan dengan TOCFL Mini (_kerja/mini tidak dipakai sama sekali).
@@ -103,8 +102,8 @@ def main():
     ABAIKAN = ['Rekap-*.xlsx', '~$*', 'desktop.ini']
     F['.gitignore'] = ('# Rekap hasil siswa (berisi email) — jangan di-commit\n' + '\n'.join(ABAIKAN) + '\n').encode()
     F['README.md'] = (
-        '# TOCFL Band A — tampilan siswa\n\nVersi terkunci dari app modul TOCFL Band A (Vol.1–3, A01–C67): pendaftaran → titik mulai '
-        '(sertifikat TOCFL, A01 untuk pemula, atau tes penempatan dari soal bab) → bab terbuka berurutan setelah Tes Bab ≥ 80% → evaluasi. '
+        '# TOCFL Band A — tampilan siswa\n\nVersi terkunci dari app modul TOCFL Band A (Vol.1–3, A01–C67): pendaftaran '
+        '(sertifikat TOCFL → sesuai level, lainnya A01) → bab terbuka berurutan setelah Tes Bab ≥ 80% → evaluasi. '
         'Data siswa terkirim ke Google Sheet peneliti.\n\n'
         '**Jangan edit repo ini langsung.** Semua file dibuat ulang oleh `py _kerja/buat_siswa.py` di repo utama (`cphaniatatn-coder/TOCFL`).\n\n'
         'Ilustrasi: Twemoji © Twitter/X & kontributor (CC-BY 4.0); gambar soal hitam-putih: OpenMoji (CC BY-SA 4.0); '

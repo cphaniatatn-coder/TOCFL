@@ -23,7 +23,7 @@ dari halaman **Hasil**. Selama URL penerima belum diisi, data hanya tersimpan di
 | Sheet | Satu baris = | Isi |
 |---|---|---|
 | **Siswa** | satu siswa | nama, email, WhatsApp, asal, data diri (usia, penilaian diri, lama belajar, TOCFL, rencana, tujuan, cara belajar), **bersedia wawancara**, cara penempatan & bab mulai, bab sekarang, jumlah bab lulus, posisi & waktu aktif terakhir |
-| **Penempatan** | satu siswa (tahap = `tes`) | hanya siswa yang mengerjakan tes penempatan: skor %, benar/dari, 聽力 %, 閱讀 %, detik, q1–q18 (1 = benar), j1–j18 (huruf jawaban asli). Kolom paket & lulus_tahap tidak dipakai. Titik mulai ada di sheet Siswa (mulai_bab). |
+| **Penempatan** | — | tidak dipakai lagi (tidak ada tes penempatan sejak 2026-11-30; titik mulai = sertifikat TOCFL atau A01, lihat kolom mulai_bab & cara_penempatan di sheet Siswa) |
 | **TesAkhir** | — | tidak dipakai lagi (tes akhir dihapus 2026-11-30); sheet ini dibiarkan kosong saja (Apps Script membuatnya lagi bila dihapus) |
 | **Bab** | siswa × bab yang pernah dibuka | tahap, refleksi selesai, Tes Bab (terbaik/terakhir/jumlah), lulus & waktunya, nilai tugas, Tes Kosakata, menit belajar |
 | **TesBab** | satu percobaan Tes Bab | bab, percobaan ke-, skor %, 聽力 %, 閱讀 %, detik, waktu |

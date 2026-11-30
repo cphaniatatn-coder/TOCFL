@@ -1,6 +1,6 @@
 /* TAMPILAN SISWA (versi terkunci) — keputusan Carli 2026-11-26.
-   Alur: data diri → titik mulai (sertifikat TOCFL → langsung diarahkan; belum pernah belajar → A01; sudah belajar
-   tetapi belum tahu levelnya → tes penempatan adaptif dari soal latihan bab A01–B46, keputusan Carli 2026-11-30)
+   Alur: data diri → titik mulai TANPA tes (keputusan Carli 2026-11-30): punya sertifikat TOCFL → mulai sesuai
+   levelnya; belum tahu levelnya → A01
    → bab terbuka berurutan: bab berikutnya terbuka setelah Tes Bab ≥ 80% → evaluasi modul setelah satu volume lulus.
    Tidak ada kaitan dengan TOCFL Mini.
    Isi bab, soal & audio = app utama apa adanya. Dimuat SETELAH app.js/modul.js/latihan.js/ujian.js dan hanya
@@ -25,7 +25,8 @@ const Siswa = {
 
   /* ===== Urutan bab & kunci ===== */
   urut() { return [1, 2, 3].flatMap(v => App.plan[v].map(m => m.code)); },
-  mulai() { return this.get().tempat?.mulai || null; },          // 'A01' | 'B01' | 'C01' | '*' (semua terbuka)
+  // Titik mulai disimpan saat data diri disimpan (sertifikat TOCFL → sesuai level; lainnya → A01).
+  mulai() { const s = this.get(); return s.tempat?.mulai || (s.profil ? 'A01' : null); },
   lulus(code) { return (App.getP(code).tes?.best ?? -1) >= LULUS; },
   terbuka(code) {
     if (this.admin()) return true;
@@ -53,13 +54,8 @@ const Siswa = {
   volSelesai(v) { const w = this.babWajib(v); return w.length > 0 && w.every(c => this.lulus(c)); },
   nLulus() { return this.urut().filter(c => this.lulus(c)).length; },
 
-  /* ===== Langkah besar: 0 data diri · 1 penempatan · 2 belajar ===== */
-  langkah() {
-    const s = this.get();
-    if (!s.profil) return 0;
-    if (!this.mulai()) return 1;
-    return 2;
-  },
+  /* ===== Langkah besar: 0 data diri · 2 belajar ===== */
+  langkah() { return this.get().profil ? 2 : 0; },
 
   /* ===== Beranda ===== */
   async renderHome() {
@@ -74,9 +70,6 @@ const Siswa = {
       isi = `<button class="card mode-card" onclick="Siswa.bukaPetunjuk()">${Pic.html('❓', 'mode-ic')}
           <div><b>Baca petunjuk dulu</b><span>1 menit · cara kerja modul dan aturan tes</span></div><span class="chev">›</span></button>
         <div class="mode-list">${kartu('cur', '🪪', '1 · Data diri', '± 3 menit', '#/siswa/profil')}</div>`;
-    } else if (L === 1) {
-      isi = `<div class="mode-list">${kartu('done', '🪪', '1 · Data diri', esc(s.profil.nama), '#/')}</div>
-        <h2 class="section-title">2 · Titik mulai</h2>${this.penempatanHTML()}`;
     } else {
       const k = this.kini(), f = k && App.plan[App.volOf(k)].find(m => m.code === k);
       isi = `${f ? `<button class="card continue" onclick="App.go('#/m/${k}/${App.getP(k).stage || 0}')">
@@ -91,12 +84,12 @@ const Siswa = {
     App.main(`
       <section class="hero">
         <div><h1>華語文能力測驗</h1>
-          <p>${L < 2 ? 'Modul persiapan TOCFL Band A · Vol.1–3' : `Mulai dari ${this.mulai() === '*' ? 'semua bab' : this.mulai()} · bab terbuka setelah Tes Bab ≥ ${LULUS}%`}</p></div>
+          <p>${L < 2 ? 'Modul persiapan TOCFL Band A · Vol.1–3' : `Bab terbuka satu per satu setelah Tes Bab ≥ ${LULUS}%`}</p></div>
         ${App.ring(Math.round(nL / total * 100), `${nL}<small>/${total}</small>`, 'ring-lg')}
       </section>
       ${adm ? this.adminPanel() : ''}
       ${isi}
-      ${L >= 1 ? `<button class="card continue" onclick="App.go('#/kirim')">${Pic.html('📤', 'mode-ic')}
+      ${L >= 2 ? `<button class="card continue" onclick="App.go('#/kirim')">${Pic.html('📤', 'mode-ic')}
         <div class="continue-txt"><small>Hasil</small><b>Status pengiriman</b>
         <span>${s.terkirim ? `Terakhir terkirim: ${new Date(s.terkirim).toLocaleString('id-ID')}` : 'Belum terkirim'}</span></div><span class="chev">›</span></button>` : ''}
       <p class="credit">Ilustrasi: Twemoji © Twitter/X &amp; kontributor, lisensi CC-BY 4.0. Gambar soal hitam-putih: OpenMoji (openmoji.org), lisensi CC BY-SA 4.0. Huruf kai: 全字庫正楷體 (TW-Kai), 國家發展委員會, 政府資料開放授權條款 第1版.</p>`);
@@ -137,7 +130,7 @@ const Siswa = {
   },
   kunciPesan(code) {
     const U = this.urut(), prev = U[U.indexOf(code) - 1];
-    App.toast(this.mulai() ? `${code} masih terkunci. Lulus dulu Tes Bab ${prev} (minimal ${LULUS}%).` : 'Selesaikan data diri & tes penempatan dulu.');
+    App.toast(this.mulai() ? `${code} masih terkunci. Lulus dulu Tes Bab ${prev} (minimal ${LULUS}%).` : 'Isi data diri dulu.');
   },
 
   /* ===== 1. Data diri ===== */
@@ -157,9 +150,10 @@ const Siswa = {
     A1: 'Bisa bercakap sederhana sehari-hari: berbelanja, bertanya arah, naik kendaraan, ke dokter. (sampai TBCL Level 2, ± 800 kata)',
     A2: 'Bisa bercerita tentang pengalaman, alasan, dan rencana; memahami bacaan pendek. (sampai TBCL Level 3, ± 1.250 kata)',
   },
-  // Penempatan dari level TOCFL yang sudah lulus (表2-1 thesis, sumber 華測會 2021):
-  // 準備一級 ≈ TBCL 1 (membaca) → A01 · 準備二級 ≈ TBCL 2 → B01 · 入門級 ≈ TBCL 2+ → C01 · 基礎級 ≈ TBCL 3+ → semua bab terbuka
+  // Sertifikat TOCFL (表2-1 thesis, sumber 華測會 2021): 準備一級 ≈ TBCL 1 → A01 · 準備二級 ≈ TBCL 2 → B01 ·
+  // 入門級 (A1) → lanjut ke A2 = C01 · 基礎級 (A2) → semua bab terbuka. Tanpa sertifikat → A01.
   MULAI_TOCFL: ['A01', 'B01', 'C01', '*'],
+  mulaiDari(p) { return p.pernah === 0 && p.lulus != null && p.lulus < 4 ? this.MULAI_TOCFL[p.lulus] : 'A01'; },
   renderProfil() {
     const s = this.get(), p = s.profilDraf || s.profil || {}, P = this.PILIHAN;
     if (s.profil && !this.admin()) return App.go('#/');   // data diri dikunci setelah disimpan
@@ -187,19 +181,13 @@ const Siswa = {
       ${radio('wawancara', 'Bersedia dihubungi untuk wawancara singkat tentang pengalamanmu memakai modul ini?')}
       ${input('wa', 'Nomor WhatsApp (boleh dikosongkan — untuk grup pengingat)', 'type="tel" inputmode="tel"')}
       <div class="field-k">Titik mulaimu</div>
-      <p class="hint">${this.penjelasanMulai(p)}</p>
+      <p class="hint">${(m => m === '*' ? 'Kamu sudah lulus 基礎級: semua bab langsung terbuka untuk latihan.'
+        : m === 'A01' ? `Kamu mulai dari bab pertama (<b>A01</b>)${p.pernah === 0 && p.lulus != null ? '' : '. Jika kamu punya sertifikat TOCFL, pilih levelnya di atas supaya langsung mulai dari level itu'}.`
+        : `Berdasarkan sertifikat TOCFL-mu, kamu langsung mulai dari bab <b>${m}</b>.`)(this.mulaiDari(p))}
+        Bab berikutnya terbuka setelah kamu lulus Tes Bab (minimal ${LULUS}%).</p>
       <div class="checks"><label><input type="checkbox" id="p-setuju" ${p.setuju ? 'checked' : ''} onchange="Siswa.pf('setuju', this.checked, true)">
         Saya bersedia ikut, dan setuju jawaban, nilai, progres, serta email saya di app ini dikirim ke peneliti.</label></div>
       <button class="btn primary block" onclick="Siswa.simpanProfil()">Simpan dan lanjut ›</button>`);
-  },
-  penjelasanMulai(p) {
-    if (p.pernah === 0 && p.lulus != null && p.lulus < 4) {
-      const m = this.MULAI_TOCFL[p.lulus];
-      return m === '*' ? 'Kamu sudah lulus 基礎級: semua bab langsung terbuka untuk latihan.' : `Berdasarkan level TOCFL-mu, kamu langsung mulai dari bab <b>${m}</b>.`;
-    }
-    if (p.lama === 0) return 'Kamu belum pernah belajar Mandarin, jadi kamu langsung mulai dari bab pertama (<b>A01</b>).';
-    if (p.pernah == null || p.lama == null) return 'Jawab pertanyaan di atas dulu.';
-    return 'Kamu sudah belajar Mandarin tetapi belum tahu levelmu, jadi kamu mengerjakan <b>tes penempatan</b> singkat (± 10 menit) untuk mencari bab pertama yang belum kamu kuasai.';
   },
   pf(k, v, diam) {
     const s = this.get();
@@ -216,37 +204,11 @@ const Siswa = {
     const wajib = ['usia', 'mandarin', 'lama', 'pernah', 'rencana', 'tujuan', 'cara', 'wawancara', ...(p.pernah === 0 ? ['lulus'] : [])];
     if (wajib.some(k => p[k] == null)) return App.toast('Jawab semua pertanyaan dulu.');
     if (!p.setuju) return App.toast('Centang persetujuan dulu.');
-    const tocfl = p.pernah === 0 && p.lulus < 4, pemula = p.lama === 0;
     this.set({ profil: p, profilDraf: null, mulaiWaktu: this.get().mulaiWaktu || Date.now(),
-               tempat: tocfl ? { cara: 'tocfl', mulai: this.MULAI_TOCFL[p.lulus], selesai: Date.now() }
-                     : pemula ? { cara: 'pemula', mulai: 'A01', selesai: Date.now() } : { cara: 'tes' } });
+               tempat: { cara: p.pernah === 0 && p.lulus < 4 ? 'tocfl' : 'A01', mulai: this.mulaiDari(p), selesai: Date.now() } });
     this.uid();
     this.kirimDiam();
     App.go('#/');
-  },
-
-  /* ===== 2. Tes penempatan (hanya untuk siswa yang sudah belajar tetapi belum tahu levelnya) — mesin: Tempat ===== */
-  babTes() { return [1, 2].flatMap(v => App.plan[v].map(m => m.code)); },   // A0 & A1: A01–B46
-  penempatanHTML() {
-    return `<div class="panel"><div class="panel-k">${Pic.html('🧭', 'ic-sm')} Tes penempatan</div>
-        <p>Tes singkat untuk mencari <b>bab pertama yang belum kamu kuasai</b>, supaya kamu tidak mengulang materi yang sudah kamu pelajari.</p>
-        <ul class="ptj"><li>± 12–18 soal, ± 10 menit. Soal 聽力 dan 閱讀 diambil dari bab-bab modul.</li>
-          <li>Soal menyesuaikan jawabanmu: benar → soal dari bab yang lebih tinggi; salah → dari bab yang lebih rendah.</li>
-          <li>Siapkan earphone. Audio bisa diputar maksimal 2×. Setelah selesai, tes tidak bisa diulang.</li></ul></div>
-      <button class="btn primary block" onclick="App.go('#/siswa/tes')">Mulai tes penempatan ›</button>
-      <button class="btn ghost block" style="margin-top:8px" onclick="Siswa.mulaiPemula()">Saya baru mulai belajar — langsung ke A01</button>`;
-  },
-  mulaiPemula() {
-    if (!confirm('Mulai dari bab pertama (A01) tanpa tes penempatan?')) return;
-    this.set({ tempat: { cara: 'pemula', mulai: 'A01', selesai: Date.now() } });
-    this.kirimDiam(); App.go('#/'); this.renderHome();
-  },
-  acakUrut(n) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
-  // Urutan pilihan diacak, kecuali listen_pic (audio membacakan "A，…"). t._p = urutan asli → huruf jawaban di Sheet = huruf asli.
-  acak(t) {
-    if (t.type === 'listen_pic' || !Array.isArray(t.options) || t.options.length < 2) return t;
-    const p = this.acakUrut(t.options.length);
-    return { ...t, options: p.map(j => t.options[j]), _p: p, answer: p.indexOf(t.answer) };
   },
 
   /* ===== Evaluasi modul: terbuka setelah semua bab (wajib) satu volume lulus ===== */
@@ -320,8 +282,7 @@ const Siswa = {
     return `<div class="panel admin-panel"><div class="panel-k">${Pic.html('🔧', 'ic-sm')} Mode admin</div>
       <p class="hint">Semua bab terbuka. Tidak ada data yang dikirim ke peneliti. Titik mulai (untuk mencoba tampilan kunci siswa):</p>
       <div class="seg wrap">${['A01', 'B01', 'C01'].map(x => `<button class="${m === x ? 'on' : ''}" onclick="Siswa.adminMulai('${x}')">${x}</button>`).join('')}</div>
-      <div class="admin-act"><button class="btn" onclick="App.go('#/siswa/tes')">Coba tes penempatan</button>
-        <button class="btn" onclick="Siswa.keluarAdmin()">Keluar admin</button></div></div>`;
+      <div class="admin-act">        <button class="btn" onclick="Siswa.keluarAdmin()">Keluar admin</button></div></div>`;
   },
 
   /* ===== Kirim hasil ===== */
@@ -392,14 +353,10 @@ const Siswa = {
           '<b>Pengguna iPhone:</b> buka modul paling tidak setiap beberapa hari. Jika tidak dibuka di Safari selama 7 hari, progresmu bisa terhapus.'])}</ul></div>
       <div class="panel"><div class="panel-k">${Pic.html('🧭', 'ic-sm')} Cara kerja</div>
         <ul class="ptj">${li([
-          '<b>Data diri</b> → <b>titik mulai</b>: jika sudah punya sertifikat TOCFL kamu langsung diarahkan; jika belum pernah belajar Mandarin kamu mulai dari A01; jika sudah belajar tetapi belum tahu levelmu, kamu mengerjakan tes penempatan singkat (± 10 menit).',
+          'Isi <b>data diri</b>. Jika punya sertifikat TOCFL, kamu langsung mulai dari level itu; jika belum, kamu mulai dari bab pertama (<b>A01</b>).',
           `Bab terbuka <b>satu per satu</b>. Bab berikutnya terbuka setelah kamu lulus <b>Tes Bab</b> (tahap terakhir setiap bab) dengan nilai minimal <b>${LULUS}%</b>.`,
           'Tes Bab <b>boleh diulang</b> sampai lulus. Bab yang sudah terbuka bisa dibuka lagi kapan saja.',
           'Setelah semua bab satu volume lulus, beri pendapatmu tentang modul.'])}</ul></div>
-      <div class="panel"><div class="panel-k">${Pic.html('⚠️', 'ic-sm')} Saat tes penempatan</div>
-        <ul class="ptj">${li([
-          'Kerjakan di tempat yang tenang, ± 10 menit.',
-          'Jawablah dengan kemampuanmu sendiri, supaya titik mulaimu tepat. Setelah selesai, tes <b>tidak bisa diulang</b>.'])}</ul></div>
       <p class="hint">Hasilmu terkirim otomatis ke peneliti (butuh internet).</p>
       <button class="btn primary block" onclick="App.go('${this._dari || '#/'}')">Mengerti ✓</button>`);
   },
@@ -416,99 +373,6 @@ Latihan.words = function (vol, codes) { return _words.call(this, vol, codes).fil
 const _ubank = Ujian.bank;
 Ujian.bank = function (vol) { return _ubank.call(this, vol).filter(x => Siswa.terbuka(x.code)); };
 
-/* ===== Tes penempatan adaptif =====
-   Mencari bab pertama yang belum dikuasai di A01–B46 (71 bab). Satu titik cek = 3 soal latihan (tahap 溝通任務) dari
-   3 bab berurutan (聽力, 閱讀, bebas; tanpa cloze); lolos = ≥ 2 benar. Lolos → rentang naik ke atas titik cek,
-   gagal → turun ke bawahnya (setengah rentang tiap kali); bab pertama yang dijawab salah tidak pernah terlewat. Berhenti bila rentang ≤ 4 bab (± 12–18 soal);
-   titik mulai = bab pertama rentang itu (lolos sampai B46 → C01). Titik cek pertama mengikuti penilaian diri
-   di data diri: A0 → A10, A1/A2 → B11. Soal Tes Bab tidak dipakai, supaya Tes Bab tetap baru bagi siswa. */
-const Tempat = {
-  s: null, RENTANG: 4, CEK_MAKS: 6,
-  async start() {
-    const st = Siswa.get();
-    if (!Siswa.admin() && (st.tempat?.cara !== 'tes' || st.tempat?.mulai)) return App.go('#/');
-    App.bar('Tes penempatan', '#/');
-    App.main('<div class="empty"><p>Memuat soal…</p></div>');
-    await Promise.all([App.need(1), App.need(2)]);
-    Speech.stop(); Soal.plays = {}; Soal.limit = 2;
-    this.s = { U: Siswa.babTes(), lo: 0, cek: [], items: [], answers: {}, i: 0, t0: Date.now(), self: st.profil?.mandarin };
-    this.s.hi = this.s.U.length;
-    this.cekBaru();
-    this.render();
-  },
-  pool(code) {
-    const m = App.volData[App.volOf(code)].modules.find(x => x.code === code);
-    return (m?.tasks || []).filter(t => t.type !== 'cloze');
-  },
-  cekBaru() {
-    const s = this.s, n = s.U.length;
-    let m = s.cek.length ? Math.floor((s.lo + s.hi - 3) / 2) : (s.self === 0 ? 9 : 35);   // A10 / B11
-    m = Math.max(s.lo, Math.min(m, s.hi - 3, n - 3));
-    const bab = [s.U[m], s.U[m + 1], s.U[m + 2]], dengar = t => t.type.startsWith('listen');
-    const ambil = (code, f) => { const p = this.pool(code), q = p.filter(f), c = q.length ? q : p; return c[Math.floor(Math.random() * c.length)]; };
-    const soal = [ambil(bab[0], dengar), ambil(bab[1], t => !dengar(t)), ambil(bab[2], () => true)];
-    s.cek.push({ m, bab, i0: s.items.length });
-    soal.forEach((t, k) => s.items.push({ t: Siswa.acak(t), code: bab[k] }));
-  },
-  cekSelesai() {
-    const s = this.s, c = s.cek[s.cek.length - 1];
-    const ok = [0, 1, 2].map(k => s.answers[c.i0 + k] === s.items[c.i0 + k].t.answer), salah = ok.indexOf(false);
-    c.benar = ok.filter(Boolean).length;
-    // bab pertama yang salah di titik cek ini tidak boleh terlewat: lolos → naik sampai sebelum bab itu; gagal → titik mulai paling jauh bab itu
-    if (c.benar >= 2) s.lo = c.m + (salah < 0 ? 3 : salah); else s.hi = c.m + salah;
-    if (s.hi - s.lo <= this.RENTANG || s.cek.length >= this.CEK_MAKS) return this.selesai();
-    this.cekBaru();
-  },
-  selesai() {
-    const s = this.s, mulai = s.lo >= s.U.length ? 'C01' : s.U[s.lo];
-    const dl = [0, 0], bc = [0, 0];
-    const butir = s.items.map((x, i) => {
-      const a = s.answers[i], ok = a === x.t.answer ? 1 : 0, d = Soal.isListen(x.t) ? dl : bc;
-      d[0] += ok; d[1]++;
-      return { no: i + 1, bab: x.code, jawab: a != null ? 'ABCDEF'[x.t._p ? x.t._p[a] : a] : '', benar: ok };
-    });
-    const benar = dl[0] + bc[0], pc = ([g, n]) => n ? Math.round(g / n * 100) : 0;
-    const hasil = { paket: '', skor: pc([benar, butir.length]), benar, dari: butir.length, dengar: pc(dl), baca: pc(bc),
-                    detik: Math.round((Date.now() - s.t0) / 1000), selesai: Date.now(), butir,
-                    cek: s.cek.map(c => ({ bab: c.bab.join(' '), benar: c.benar })) };
-    s.mulai = mulai; s.done = true; Soal.limit = null;
-    if (!Siswa.admin()) { Siswa.set({ tempat: { cara: 'tes', mulai, selesai: Date.now(), tahap: { tes: hasil } } }); Siswa.kirimDiam(); }
-  },
-  render() {
-    const s = this.s;
-    if (!s) return App.go('#/');
-    App.bar('Tes penempatan', '#/');
-    if (s.done) return this.hasil();
-    const it = s.items[s.i], a = s.answers[s.i], key = 'pt' + s.i;
-    App.main(`
-      <div class="lprog"><i style="width:${Math.min(95, Math.round(s.i / 15 * 100))}%"></i></div>
-      <div class="exam-top"><span lang="zh-TW">${esc(it.t.part || '')}</span><span>Soal ${s.i + 1}</span></div>
-      <div class="q-card">${Soal.body(it.t, key, a, 'Tempat', 'exam')}</div>
-      <div class="dock"><button class="btn primary block" ${a == null ? 'disabled' : ''} onclick="Tempat.lanjut()">Berikutnya ›</button></div>`);
-    Speech.preloadTask(it.t);
-  },
-  pick(key, oi) { this.s.answers[this.s.i] = oi; const y = window.scrollY; this.render(); window.scrollTo(0, y); },
-  lanjut() {
-    const s = this.s;
-    if (s.answers[s.i] == null) return;
-    Speech.stop(); s.i++;
-    if (s.i === s.items.length) this.cekSelesai();
-    this.render(); window.scrollTo(0, 0);
-  },
-  hasil() {
-    const s = this.s, m = s.mulai, f = App.plan[App.volOf(m)]?.find(x => x.code === m);
-    App.main(`
-      <div class="result hi">${Pic.html('🧭', 'pic-xl')}
-        <p>Titik mulaimu</p>
-        <h2>${m}${f ? ` · <span lang="zh-TW">${esc(f.title)}</span>` : ''}</h2>
-        <p>${m === 'A01' ? 'Kamu mulai dari bab pertama. 加油！'
-          : `Bab sebelum ${m} sudah kamu kuasai. Bab-bab itu tetap terbuka kalau kamu ingin mengulang. 加油！`}</p>
-        ${Siswa.admin() ? `<p class="hint">Mode admin: hasil tidak disimpan · ${s.items.length} soal · ${s.cek.map(c => `${c.bab[0]} ${c.benar}/3`).join(' · ')}</p>` : ''}
-      </div>
-      <button class="btn primary block" onclick="App.go('#/')">Mulai belajar ›</button>`);
-  },
-};
-
 // Tes Bab: catat setiap percobaan; bila nilai ≥ 80% untuk pertama kali, bab berikutnya terbuka
 const _finish = Ujian.finish, _result = Ujian.result;
 Ujian.finish = function () {
@@ -522,6 +386,8 @@ Ujian.finish = function () {
     if (!sudah && Siswa.lulus(s.code)) { patch.lulusWaktu = Object.assign({}, st.lulusWaktu, { [s.code]: Date.now() }); s.baruLulus = true; }
     Siswa.set(patch);
     Siswa.kirimDiam();
+    // layar hasil bisa sudah tergambar sebelum status lulus dicatat → gambar ulang supaya pesan "Bab … sekarang terbuka" muncul
+    if (s.baruLulus && location.hash.startsWith('#/ujian')) Ujian.render();
     return;
   }
   return _finish.call(this);
@@ -569,30 +435,24 @@ Modul.open = function (code, stage) {
 // Tombol ? (petunjuk) di bar atas — disembunyikan selama tes berjalan
 const _bar = App.bar;
 App.bar = function (title, back, extra = '') {
-  const tes = (location.hash.startsWith('#/ujian') && Ujian.session && Ujian.session.phase !== 'result')
-    || (location.hash.startsWith('#/siswa/tes') && Tempat.s && !Tempat.s.done);
+  const tes = location.hash.startsWith('#/ujian') && Ujian.session && Ujian.session.phase !== 'result';
   const tombol = tes || location.hash.startsWith('#/petunjuk') ? '' : `<button class="bar-pill bar-help" onclick="Siswa.bukaPetunjuk()" aria-label="Petunjuk" title="Petunjuk">?</button>`;
   return _bar.call(this, title, back, extra + tombol);
 };
 
-// Rute tambahan: #/petunjuk · #/siswa/profil · #/siswa/tes · #/siswa/eval · #/kirim
+// Rute tambahan: #/petunjuk · #/siswa/profil · #/siswa/eval · #/kirim
 const _route = App.route;
 App.route = async function () {
   const p = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
   if (p[0] === 'siswa') {
     Speech.stop();
     if (p[1] === 'profil') return Siswa.renderProfil();
-    if (p[1] === 'tes') {
-      if (Tempat.s && (Tempat.s.done || Tempat.s.i > 0)) return Tempat.render();   // tes sedang berjalan / hasil
-      if (await Pembaruan.cek()) return Pembaruan.muat();
-      return Tempat.start();
-    }
     if (p[1] === 'eval') return Siswa.renderEval();
     return App.go('#/');
   }
   if (p[0] === 'kirim') { Speech.stop(); return Siswa.renderKirim(); }
   if (p[0] === 'petunjuk') { Speech.stop(); return Siswa.renderPetunjuk(); }
-  // bab & volume baru bisa dibuka setelah data diri + penempatan; bab terkunci → kembali ke daftar volume
+  // bab & volume baru bisa dibuka setelah data diri; bab terkunci → kembali ke daftar volume
   if ((p[0] === 'm' || p[0] === 'v') && Siswa.langkah() < 2) return App.go('#/');
   if (p[0] === 'm' && App.volOf(p[1]) && !Siswa.terbuka(p[1])) { Siswa.kunciPesan(p[1]); return App.go(`#/v/${App.volOf(p[1])}`); }
   if (p[0] === 'v' && VOLUMES.some(v => v.num === +p[1]) && !Siswa.terbuka(Siswa.volBab(+p[1])[0])) return App.go('#/');
