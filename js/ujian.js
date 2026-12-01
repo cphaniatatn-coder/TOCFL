@@ -141,7 +141,7 @@ const Ujian = {
     clearInterval(this.timer);
     const full = n === 'full', items = full ? this.composeFull(vol) : this.compose(vol, n);
     Soal.limit = this.PLAY_LIMIT;
-    this.session = { kind: 'vol', vol, items, i: 0, answers: {}, intro: {}, plays: {}, phase: 'q', dur: full ? this.FULL_SEC : items.length * this.SEC_PER_ITEM, end: null, grid: false,
+    this.session = { kind: 'vol', paket: full ? 'penuh' : n <= 20 ? 'singkat' : 'lengkap', vol, items, i: 0, answers: {}, intro: {}, plays: {}, phase: 'q', dur: full ? this.FULL_SEC : items.length * this.SEC_PER_ITEM, end: null, grid: false,
                      title: `${full ? T('Full exam', 'Ujian penuh') : T('Exam', 'Ujian')} · Vol.${vol}`, back: `#/v/${vol}/ujian` };
     if (full) Object.assign(this.session, { full: true, sec: 0, r0: items.findIndex(x => this.partOf(x.t) >= 4), usedPrev: 0 });
     App.go('#/ujian');
@@ -281,7 +281,9 @@ const Ujian = {
       App.setP(s.code, { tes: { last: s.pct, best: Math.max(s.pct, t.best ?? 0), tries: (t.tries || 0) + 1 } });
     } else {
       const all = Store.get(UJIAN_KEY, {});
-      (all[s.vol] = all[s.vol] || []).push({ d: Date.now(), n: s.items.length, pct: s.pct, l: s.l, r: s.r });
+      const tot = sum(per);
+      (all[s.vol] = all[s.vol] || []).push({ d: Date.now(), n: s.items.length, pct: s.pct, l: s.l, r: s.r,
+                                             jenis: s.paket || '', benar: tot[0], dari: tot[1], detik: s.used });
       Store.set(UJIAN_KEY, all);
     }
     App.go('#/ujian');

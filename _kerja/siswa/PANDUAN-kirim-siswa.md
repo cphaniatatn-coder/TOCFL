@@ -1,7 +1,7 @@
 # Panduan: hasil tampilan siswa → Google Sheet
 
 Tampilan siswa mengirim data **otomatis** setelah: data diri disimpan, setiap tahap tes penempatan, setiap percobaan
-Tes Bab, setiap kali siswa mencapai tahap baru di sebuah bab, dan evaluasi. Siswa juga bisa mengirim ulang
+Tes Bab, setiap ujian simulasi yang dikumpulkan, setiap kali siswa mencapai tahap baru di sebuah bab, dan evaluasi. Siswa juga bisa mengirim ulang
 dari halaman **Hasil**. Selama URL penerima belum diisi, data hanya tersimpan di perangkat siswa ("Belum terkirim").
 
 ## Pasang sekali (±5 menit)
@@ -28,9 +28,10 @@ dari halaman **Hasil**. Selama URL penerima belum diisi, data hanya tersimpan di
 | **Bab** | siswa × bab yang pernah dibuka | tahap, refleksi selesai, Tes Bab (terbaik/terakhir/jumlah), lulus & waktunya, nilai tugas, Tes Kosakata, menit belajar |
 | **TesBab** | satu percobaan Tes Bab | bab, percobaan ke-, skor %, 聽力 %, 閱讀 %, detik, waktu |
 | **Evaluasi** | satu siswa | e1–e9 (Likert 1–5) + 3 jawaban terbuka |
+| **Ujian** | satu ujian simulasi yang dikumpulkan | volume, jenis (singkat/lengkap/penuh), jumlah soal, skor %, 聽力 %, 閱讀 %, benar/dari (poin), menit, waktu (sejak 2026-12-01; perlu deploy ulang Apps Script) |
 
 - Kolom **bersedia_wawancara**, **bab_lulus**, dan **aktif_terakhir** di sheet Siswa membantu memilih siswa untuk 深度訪談.
-- Kirim ulang tidak membuat baris ganda — baris lama diperbarui (kunci: uid / uid + tahap / uid + bab / uid + bab + percobaan).
+- Kirim ulang tidak membuat baris ganda — baris lama diperbarui (kunci: uid / uid + tahap / uid + bab / uid + bab + percobaan / uid + id ujian).
 
 ## Catatan
 

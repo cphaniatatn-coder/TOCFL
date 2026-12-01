@@ -11,6 +11,7 @@
  *   Bab         — 1 baris per siswa × bab yang pernah dibuka: tahap, Tes Bab (terbaik/terakhir/jumlah), lulus, menit belajar
  *   TesBab      — 1 baris per percobaan Tes Bab (siswa × bab × percobaan ke-)
  *   Evaluasi    — 1 baris per siswa: e1–e9 (Likert 1–5) + 3 jawaban terbuka
+ *   Ujian       — 1 baris per ujian simulasi yang dikumpulkan (singkat/lengkap/penuh): volume, skor, 聽力/閱讀, waktu
  */
 
 var N_TES = 20, N_EVAL = 9;
@@ -28,6 +29,7 @@ var KOLOM = {
         'tugas_best', 'tugas_kali', 'tes_kata_best', 'menit_belajar', 'diperbarui'],
   TesBab: ['uid', 'nama', 'kode', 'percobaan', 'skor', 'dengar', 'baca', 'detik', 'waktu'],
   Evaluasi: ['uid', 'nama', 'waktu'].concat(nomor('e', N_EVAL)).concat(['terbuka1', 'terbuka2', 'terbuka3']),
+  Ujian: ['uid', 'nama', 'id', 'volume', 'jenis', 'soal', 'skor', 'dengar', 'baca', 'benar', 'dari', 'menit', 'waktu'],
 };
 
 function doGet() {
@@ -79,6 +81,12 @@ function doPost(e) {
     simpanBanyak(sheet(ss, 'TesBab'), function (x) { return x[0] + '|' + x[2] + '|' + x[3]; },
       (d.log || []).slice(-300).map(function (t) {
         return [uid, nama, teks(t.kode, 6), t.ke, t.skor, t.dengar, t.baca, t.detik, tgl(t.waktu)];
+      }));
+
+    simpanBanyak(sheet(ss, 'Ujian'), function (x) { return x[0] + '|' + x[2]; },
+      (d.ujian || []).slice(-200).map(function (u) {
+        return [uid, nama, "'" + String(Number(u.waktu) || 0), Number(u.vol) || '', teks(u.jenis, 10), u.soal, u.skor, u.dengar, u.baca,
+                u.benar, u.dari, u.detik === '' || u.detik == null ? '' : Math.round(Number(u.detik) / 6) / 10, tgl(u.waktu)];
       }));
 
     if (d.eval) {

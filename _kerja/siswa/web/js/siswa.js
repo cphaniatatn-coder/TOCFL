@@ -303,6 +303,10 @@ const Siswa = {
       kini: this.kini() || '', bab_lulus: this.nLulus(), posisi: s.posisi ? `${s.posisi.kode} · ${s.posisi.tahap}/6` : '', aktif: s.posisi?.waktu || null,
       mulai: s.mulaiWaktu || null, waktu: new Date().toISOString(), perangkat: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'HP' : 'Komputer',
       bab, log: (s.log || []).slice(-300),
+      // ujian simulasi (singkat/lengkap/penuh) per volume, satu baris per ujian yang dikumpulkan
+      ujian: Object.entries(Store.get(UJIAN_KEY, {})).flatMap(([vol, h]) => (h || []).map(x => ({
+        vol: +vol, waktu: x.d, jenis: x.jenis || '', soal: x.n, skor: x.pct, dengar: x.l, baca: x.r,
+        benar: x.benar ?? '', dari: x.dari ?? '', detik: x.detik ?? '' }))).sort((a, b) => a.waktu - b.waktu).slice(-200),
     };
   },
   async kirim() {
@@ -390,7 +394,8 @@ Ujian.finish = function () {
     if (s.baruLulus && location.hash.startsWith('#/ujian')) Ujian.render();
     return;
   }
-  return _finish.call(this);
+  _finish.call(this);
+  if (s.kind === 'vol') Siswa.kirimDiam();   // hasil ujian simulasi ikut terkirim ke Sheet "Ujian"
 };
 Ujian.result = function () {
   const s = this.session;
