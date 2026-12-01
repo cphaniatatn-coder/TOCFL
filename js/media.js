@@ -84,21 +84,23 @@ const Speech = {
     if (this.cur) { this.cur.pause(); this.cur = null; }
     if (window.speechSynthesis) speechSynthesis.cancel();
   },
-  play(text, prof, token) {
+  // onstart: dipanggil saat suara benar-benar mulai terdengar (dipakai untuk menghitung jatah putar di ujian)
+  play(text, prof, token, onstart) {
     return new Promise(done => {
       if (token !== this.token) return done();
       const a = this.el(text, prof);
       this.cur = a;
-      const selesai = () => { a.onended = a.onerror = null; done(); };
+      const selesai = () => { a.onended = a.onerror = a.onplaying = null; done(); };
       a.onended = selesai;
-      a.onerror = () => { a.onended = a.onerror = null; this.cache.delete(a._u); this.tts(text, prof).then(done); };
+      a.onplaying = () => { a.onplaying = null; if (token === this.token && onstart) onstart(); };
+      a.onerror = () => { a.onended = a.onerror = a.onplaying = null; this.cache.delete(a._u); this.tts(text, prof, token, onstart).then(done); };
       try { a.currentTime = 0; } catch { /* belum ada metadata */ }
       a.playbackRate = this.rate; a.preservesPitch = true;
       const p = a.play();
-      if (p) p.catch(e => { if (e.name !== 'AbortError') { a.onended = a.onerror = null; this.tts(text, prof).then(done); } });
+      if (p) p.catch(e => { if (e.name !== 'AbortError') { a.onended = a.onerror = a.onplaying = null; this.tts(text, prof, token, onstart).then(done); } });
     });
   },
-  tts(text, prof) {
+  tts(text, prof, token, onstart) {
     return new Promise(done => {
       if (!window.speechSynthesis) { App.toast(T('Audio is not available for this sentence yet.', 'Audio belum tersedia untuk kalimat ini.')); return done(); }
       const male = /^M|^K/.test(prof);
@@ -107,32 +109,35 @@ const Speech = {
       const v = male ? (_voiceM || _voiceF) : _voiceF;
       if (v) u.voice = v;
       u.pitch = male && !_voiceM ? 0.7 : prof === 'K' ? 1.3 : 1;
+      u.onstart = () => { if (onstart && token === this.token) onstart(); };
       u.onend = u.onerror = () => done();
       speechSynthesis.speak(u);
     });
   },
   word(text) { this.stop(); this.play(text, 'W', this.token); },
-  say(text, onend) { this.stop(); this.play(text, 'N', this.token).then(() => onend && onend()); },
+  say(text, onend, onstart) { this.stop(); this.play(text, 'N', this.token, this.sekali(onstart)).then(() => onend && onend()); },
+  // bungkus onstart supaya hanya dipanggil sekali per pemutaran (klip pertama yang benar-benar bunyi)
+  sekali(fn) { if (!fn) return null; let sudah = false; return () => { if (!sudah) { sudah = true; fn(); } }; },
   // 聽力 Part 1: pertanyaan lalu pilihan A/B/C, dengan jeda seperti rekaman ujian
-  async seq(texts, onend) {
+  async seq(texts, onend, onstart) {
     this.stop();
-    const t = this.token;
+    const t = this.token, st = this.sekali(onstart);
     this.preload(texts.map(x => [x, 'N']));
     for (const [i, x] of texts.entries()) {
       if (t !== this.token) return;
-      await this.play(x, 'N', t);
+      await this.play(x, 'N', t, st);
       await new Promise(r => setTimeout(r, i === 0 ? 650 : 350));   // + 250 ms hening awal di tiap rekaman
     }
     if (t === this.token && onend) onend();
   },
   // Dialog: baris berurutan, masing-masing dengan suara pembicaranya
-  async lines(lines, onend) {
+  async lines(lines, onend, onstart) {
     this.stop();
-    const t = this.token;
+    const t = this.token, st = this.sekali(onstart);
     this.preloadLines(lines);
     for (const l of lines) {
       if (t !== this.token) return;
-      await this.play(l.zh, this.profil(l.sp), t);
+      await this.play(l.zh, this.profil(l.sp), t, st);
       // tanpa jeda tambahan: hening akhir (150 ms) + hening awal klip berikutnya (250 ms) sudah jadi jeda giliran bicara
     }
     if (t === this.token && onend) onend();

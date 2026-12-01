@@ -23,11 +23,17 @@ const Soal = {
   play(key) {
     const t = this.reg[key];
     if (this.limit && (this.plays[key] || 0) >= this.limit) return App.toast(T(`In the exam, audio can only be played ${this.limit}×.`, `Di ujian, audio hanya bisa diputar ${this.limit}×.`));
-    this.plays[key] = (this.plays[key] || 0) + 1;
-    const btn = document.getElementById('play-' + key);
-    if (btn) { btn.classList.add('playing'); btn.querySelector('small').textContent = T(`played ${this.plays[key]}×`, `diputar ${this.plays[key]}×`); }
-    const done = () => btn && btn.classList.remove('playing');
-    t.type === 'listen_pic' ? Speech.seq(this.picTexts(t), done) : t.lines ? Speech.lines(t.lines, done) : Speech.say(t.audio, done);
+    // Jatah putar baru terpakai saat suara benar-benar mulai terdengar — audio yang gagal dimuat tidak mengurangi jatah.
+    const btn = () => document.getElementById('play-' + key);
+    const label = x => { const b = btn(); if (b) b.querySelector('small').textContent = x; };
+    if (btn()) { btn().classList.add('playing'); label(T('loading…', 'memuat…')); }
+    const mulai = () => {
+      this.plays[key] = (this.plays[key] || 0) + 1;
+      label(T(`played ${this.plays[key]}×`, `diputar ${this.plays[key]}×`));
+      if (this.limit && window.Ujian && Ujian.session) Ujian.simpan();
+    };
+    const done = () => { const b = btn(); if (b) b.classList.remove('playing'); if (!this.plays[key]) label(T('tap to play', 'ketuk untuk memutar')); };
+    t.type === 'listen_pic' ? Speech.seq(this.picTexts(t), done, mulai) : t.lines ? Speech.lines(t.lines, done, mulai) : Speech.say(t.audio, done, mulai);
   },
   // Gambar soal: ilustrasi bergaya TOCFL (img/soal/<img>.svg) bila ada, selain itu ikon.
   // Untuk ilustrasi, keterangan Indonesia baru tampil setelah dijawab (di ujian asli gambar tanpa keterangan).
@@ -455,8 +461,11 @@ const Modul = {
     const lv = [['😟', T('Not yet', 'Belum')], ['🙂', T('Somewhat', 'Cukup')], ['😎', T('Confident', 'Yakin')]];
     const strats = LANG === 'id' ? ['Ulangi dialog sambil mendengar', 'Latih kata 核心 dengan audio', 'Kerjakan ulang tugas', 'Lanjut ke modul berikutnya']
       : ['Replay the dialogue and listen', 'Practise the 核心 words with audio', 'Redo the tasks', 'Move on to the next module'];
-    const bank = App.bank[m.code], tes = p.tes;
+    const bank = App.bank[m.code], tes = p.tes, us = Ujian.session;
+    const jalan = us && us.kind === 'tes' && us.code === m.code && us.phase !== 'result';
     return `
+      ${jalan ? `<button class="card continue" onclick="App.go('#/ujian')">${Pic.html('⏱️', 'mode-ic')}
+          <div class="continue-txt"><small>${T('Test in progress', 'Tes Bab sedang berjalan')}</small><b>${T('Continue · question', 'Lanjutkan · soal')} ${us.i + 1}/${us.items.length}</b></div><span class="chev">›</span></button>` : ''}
       ${bank ? `<button class="card tes-card" onclick="Ujian.startTes('${m.code}')">
         ${Pic.html('📝', 'mode-ic')}
         <div><b>${T(`Unit test · ${bank.length} TOCFL-style questions`, `Tes Bab · ${bank.length} soal gaya TOCFL`)}</b>

@@ -4,6 +4,7 @@
    - Tes Bab (kind 'tes'): 10 butir dari bank soal bab itu (data/bank_soal.json). */
 
 const UJIAN_KEY = 'tocfl_ujian';
+const UJIAN_SESI_KEY = 'tocfl_ujian_sesi';   // ujian yang sedang berjalan (bertahan bila halaman dimuat ulang / browser ditutup HP)
 
 const Ujian = {
   session: null, timer: null,
@@ -38,6 +39,17 @@ const Ujian = {
   FULL_SEC: 3600,
 
   partOf(t) { return this.PARTS.findIndex(p => t.part.startsWith(p[0])); },
+  simpan() {
+    const s = this.session;
+    if (!s || s.phase === 'result') return Store.set(UJIAN_SESI_KEY, null);
+    const { grid, ...x } = s;
+    Store.set(UJIAN_SESI_KEY, x);
+  },
+  muat() {
+    const s = Store.get(UJIAN_SESI_KEY, null);
+    if (!s || !Array.isArray(s.items) || !s.items.length || s.phase === 'result') return null;
+    return Object.assign(s, { grid: false, plays: s.plays || {} });
+  },
   // Sumber soal ujian volume: bank soal Tes Bab bila bab itu sudah punya; bila belum, soal latihan modul
   bank(vol) {
     const out = [];
@@ -47,29 +59,44 @@ const Ujian = {
   nBank(vol) { return App.volData[vol].modules.filter(m => App.bank[m.code]).length; },
   history(vol) { return (Store.get(UJIAN_KEY, {})[vol] || []); },
 
+  // Jumlah soal sebenarnya sebuah paket: [聽力, 閱讀] (Part 4 ujian penuh dihitung per titik kosong)
+  hitung(items, full) {
+    const n = (a, b) => items.filter(x => { const i = this.partOf(x.t); return i >= a && i < b; }).reduce((k, x) => k + (full && x.t.type === 'cloze' ? x.t.answers.length : 1), 0);
+    return [n(0, 4), n(4, 9)];
+  },
   menu(vol) {
     const bank = this.bank(vol), h = this.history(vol), s = this.session;
     const avail = this.PARTS.map((p, i) => bank.filter(x => this.partOf(x.t) === i).length);
-    const fullOk = this.FULL.every((c, i) => (i === 7 ? bank.filter(x => this.partOf(x.t) === 7).reduce((a, x) => a + x.t.answers.length, 0) : avail[i]) >= c);
+    const fullOk = this.FULL.every((c, i) => i === 7 ? avail[7] > 0 : avail[i] >= c);
     const running = s && s.vol === vol && s.phase !== 'result';
+    const nMod = App.volData[vol].modules.length, kode = new Set(bank.map(x => x.code)), nTes = [...kode].filter(c => App.bank[c]).length;
+    const babTxt = kode.size < nMod ? T(`${kode.size} unlocked unit${kode.size > 1 ? 's' : ''} (of ${nMod})`, `${kode.size} bab yang sudah terbuka (dari ${nMod} bab)`) : T(`the ${nMod} modules of this volume`, `${nMod} modul volume ini`);
+    // paket singkat & lengkap: jumlah sebenarnya (bisa kurang dari 20/40 bila bab yang terbuka masih sedikit)
+    const paket = [[20, T('Short exam', 'Ujian singkat'), '⏱️'], [40, T('Long exam', 'Ujian lengkap'), '🏁']]
+      .map(([n, l, ic]) => ({ n, l, ic, c: this.hitung(this.compose(vol, n)) }))
+      .filter((x, i, a) => i === 0 || x.c[0] + x.c[1] > a[i - 1].c[0] + a[i - 1].c[1]);
+    const fp = fullOk ? this.composeFull(vol) : [], fc = this.hitung(fp, true);
+    const p4 = fp.filter(x => this.partOf(x.t) === 7).reduce((a, x) => a + x.t.answers.length, 0);
     return `
       <div class="panel exam">
         <div class="panel-k">${Pic.html('📝', 'ic-sm')} ${T('Just like the real exam', 'Seperti ujian sungguhan')}</div>
-        <p>${LANG === 'id' ? `Soal diambil acak dari ${bank.length} soal di ${App.volData[vol].modules.length} modul volume ini${this.nBank(vol) ? ` (${this.nBank(vol)} bab memakai bank soal Tes Bab)` : ''}, disusun menurut urutan bagian TOCFL: <b lang="zh-TW">聽力</b> dulu, lalu <b lang="zh-TW">閱讀</b>.
+        <p>${LANG === 'id' ? `Soal diambil acak dari ${bank.length} soal di ${babTxt}${nTes && kode.size === nMod ? ` (${nTes} bab memakai bank soal Tes Bab)` : ''}, disusun menurut urutan bagian TOCFL: <b lang="zh-TW">聽力</b> dulu, lalu <b lang="zh-TW">閱讀</b>.
         Ada batas waktu, audio maksimal diputar ${this.PLAY_LIMIT}×, dan jawaban baru dinilai setelah kamu mengumpulkan.`
-        : `Questions are drawn at random from ${bank.length} questions in the ${App.volData[vol].modules.length} modules of this volume${this.nBank(vol) ? ` (${this.nBank(vol)} units use the unit-test question bank)` : ''}, ordered by TOCFL section: <b lang="zh-TW">聽力</b> first, then <b lang="zh-TW">閱讀</b>.
+        : `Questions are drawn at random from ${bank.length} questions in ${babTxt}${nTes && kode.size === nMod ? ` (${nTes} units use the unit-test question bank)` : ''}, ordered by TOCFL section: <b lang="zh-TW">聽力</b> first, then <b lang="zh-TW">閱讀</b>.
         There is a time limit, audio can be played at most ${this.PLAY_LIMIT}×, and answers are only scored after you submit.`}</p>
       </div>
       ${running ? `<button class="card continue" onclick="App.go('#/ujian')">${Pic.html('⏱️', 'mode-ic')}
           <div class="continue-txt"><small>${T('Exam in progress', 'Ujian sedang berjalan')}</small><b>${T('Continue · question', 'Lanjutkan · soal')} ${s.i + 1}/${s.items.length}</b></div><span class="chev">›</span></button>` : ''}
       <div class="mode-list">
-        ${[[20, T('Short exam', 'Ujian singkat')], [40, T('Long exam', 'Ujian lengkap')]].map(([n, l]) => `
+        ${paket.map(({ n, l, ic, c }) => { const k = c[0] + c[1]; return `
         <button class="card mode-card" onclick="Ujian.start(${vol}, ${n})">
-          ${Pic.html(n === 20 ? '⏱️' : '🏁', 'mode-ic')}
-          <div><b>${l} · ${n} ${T('questions', 'soal')}</b><span>± ${Math.round(n * this.SEC_PER_ITEM / 60)} ${T('min', 'menit')} · ${n / 2} 聽力 + ${n / 2} 閱讀</span></div><span class="chev">›</span></button>`).join('')}
+          ${Pic.html(ic, 'mode-ic')}
+          <div><b>${l} · ${k} ${T('questions', 'soal')}</b><span>± ${Math.round(k * this.SEC_PER_ITEM / 60)} ${T('min', 'menit')} · ${c[0]} 聽力 + ${c[1]} 閱讀${k < n ? T(` — only ${k} questions are available so far; more unlock as you pass unit tests`, ` — baru ${k} soal yang tersedia; bertambah setiap kamu lulus Tes Bab`) : ''}</span></div><span class="chev">›</span></button>`; }).join('')}
         ${fullOk ? `<button class="card mode-card" onclick="Ujian.start(${vol}, 'full')">
           ${Pic.html('🎓', 'mode-ic')}
-          <div><b>${T('Full exam · official format', 'Ujian penuh · format resmi')}</b><span>${T('<span lang="zh-TW">聽力</span> 50 questions · 60 min, then <span lang="zh-TW">閱讀</span> 50 questions · 60 min — the same number of questions per part as the TOCFL Band A paper', '<span lang="zh-TW">聽力</span> 50 soal · 60 menit, lalu <span lang="zh-TW">閱讀</span> 50 soal · 60 menit — jumlah soal tiap bagian persis naskah TOCFL Band A')}</span></div><span class="chev">›</span></button>` : ''}
+          <div><b>${T('Full exam · official format', 'Ujian penuh · format resmi')}</b><span>${T(`<span lang="zh-TW">聽力</span> ${fc[0]} questions · 60 min, then <span lang="zh-TW">閱讀</span> ${fc[1]} questions · 60 min — `, `<span lang="zh-TW">聽力</span> ${fc[0]} soal · 60 menit, lalu <span lang="zh-TW">閱讀</span> ${fc[1]} soal · 60 menit — `)}${p4 === this.FULL[7]
+            ? T('the same number of questions per part as the TOCFL Band A paper', 'jumlah soal tiap bagian persis naskah TOCFL Band A')
+            : T(`as in the TOCFL Band A paper, except <span lang="zh-TW">閱讀</span> Part 4, which has ${p4} blanks here (the official paper has ${this.FULL[7]})`, `seperti naskah TOCFL Band A, kecuali <span lang="zh-TW">閱讀</span> Part 4 yang di volume ini berisi ${p4} titik kosong (naskah resmi ${this.FULL[7]})`)}</span></div><span class="chev">›</span></button>` : ''}
       </div>
       <details class="panel"><summary class="panel-k">${T('Question bank by part', 'Bank soal per bagian')}</summary>
         <ul class="partlist">${this.PARTS.map((p, i) => `<li><span lang="zh-TW">${p[0]}</span> ${p[2]}<b>${avail[i]}</b></li>`).join('')}</ul></details>
@@ -113,8 +140,8 @@ const Ujian = {
   start(vol, n) {
     clearInterval(this.timer);
     const full = n === 'full', items = full ? this.composeFull(vol) : this.compose(vol, n);
-    Soal.plays = {}; Soal.limit = this.PLAY_LIMIT;
-    this.session = { kind: 'vol', vol, items, i: 0, answers: {}, intro: {}, phase: 'q', dur: full ? this.FULL_SEC : items.length * this.SEC_PER_ITEM, end: null, grid: false,
+    Soal.limit = this.PLAY_LIMIT;
+    this.session = { kind: 'vol', vol, items, i: 0, answers: {}, intro: {}, plays: {}, phase: 'q', dur: full ? this.FULL_SEC : items.length * this.SEC_PER_ITEM, end: null, grid: false,
                      title: `${full ? T('Full exam', 'Ujian penuh') : T('Exam', 'Ujian')} · Vol.${vol}`, back: `#/v/${vol}/ujian` };
     if (full) Object.assign(this.session, { full: true, sec: 0, r0: items.findIndex(x => this.partOf(x.t) >= 4), usedPrev: 0 });
     App.go('#/ujian');
@@ -144,8 +171,8 @@ const Ujian = {
     clearInterval(this.timer);
     const f = App.findModule(code), items = (App.bank[code] || []).map(t => ({ t, code }));
     if (!items.length) return App.toast(T('This unit has no unit test yet.', 'Bab ini belum punya Tes Bab.'));
-    Soal.plays = {}; Soal.limit = this.PLAY_LIMIT;
-    this.session = { kind: 'tes', code, vol: f.vol, items, i: 0, answers: {}, intro: {}, phase: 'q', dur: items.length * this.SEC_PER_ITEM, end: null, grid: false,
+    Soal.limit = this.PLAY_LIMIT;
+    this.session = { kind: 'tes', code, vol: f.vol, items, i: 0, answers: {}, intro: {}, plays: {}, phase: 'q', dur: items.length * this.SEC_PER_ITEM, end: null, grid: false,
                      title: `${T('Unit test', 'Tes Bab')} · ${code}`, back: `#/m/${code}/5` };
     App.go('#/ujian');
   },
@@ -153,10 +180,11 @@ const Ujian = {
   render() {
     const s = this.session;
     if (s.phase === 'result') return this.result();
-    Soal.limit = this.PLAY_LIMIT;
+    Soal.limit = this.PLAY_LIMIT; Soal.plays = s.plays || (s.plays = {});
     const it = s.items[s.i], pi = this.partOf(it.t);
-    if (!s.intro[pi]) return this.partIntro(pi);
+    if (!s.intro[pi]) { this.simpan(); return this.partIntro(pi); }
     if (!s.end) s.end = Date.now() + s.dur * 1000;
+    this.simpan();
     this.tick();
     const key = 'u' + s.i, [a, b] = this.range(), n = b - a;
     App.bar(s.title, s.back, `<span class="bar-pill timer" id="ujian-timer"></span>`);
@@ -247,6 +275,7 @@ const Ujian = {
     s.per = per; s.pct = pc(sum(per)); s.l = pc(sum(per.slice(0, 4))); s.r = pc(sum(per.slice(4)));
     s.used = (s.usedPrev || 0) + this.elapsed();
     s.phase = 'result'; s.filter = 'salah';
+    this.simpan();
     if (s.kind === 'tes') {
       const t = App.getP(s.code).tes || {};
       App.setP(s.code, { tes: { last: s.pct, best: Math.max(s.pct, t.best ?? 0), tries: (t.tries || 0) + 1 } });
@@ -288,3 +317,6 @@ const Ujian = {
         <button class="btn ghost" onclick="App.go('${s.back}')">${T('Done', 'Selesai')}</button></div>`);
   },
 };
+
+// Ujian yang belum dikumpulkan dilanjutkan setelah halaman dimuat ulang (waktu tetap berjalan seperti ujian sungguhan)
+Ujian.session = Ujian.muat();

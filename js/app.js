@@ -58,6 +58,7 @@ const App = {
     // tunggu data yang dibutuhkan halaman ini saja
     const butuh = [];
     if (p[0] === 'v' && p[2]) { butuh.push(this.need(+p[1])); if (p[2] === 'ujian') butuh.push(this.needBank()); }
+    if (p[0] === 'ujian' && Ujian.session) butuh.push(this.need(Ujian.session.vol));   // ujian yang dilanjutkan setelah muat ulang
     if (p[0] === 'm' && this.volOf(p[1])) { butuh.push(this.need(this.volOf(p[1]))); if (+p[2] === 5) butuh.push(this.needBank()); else this.needBank(); }
     if (butuh.length) {
       const t = setTimeout(() => this.main(`<div class="empty"><p>${T('Loading…', 'Memuat…')}</p></div>`), 150);
