@@ -150,8 +150,8 @@ for (const s of VN ? [
 ] : [
   L('本研究以 TBCL 情境為架構，設計一套準備華語文能力測驗（TOCFL）入門基礎級（Band A）的數位教材，共三冊 138 個單元（A0：25 單元、A1：46 單元、A2：67 單元）。每個單元包含六個階段：情境導入 → 情境對話 → 詞彙 → 溝通任務 → 語法聚焦 → 反思與進度，並附有單元測驗與模擬考試。',
     'This study has designed a set of digital learning materials for preparing for the TOCFL Band A, organized around the situational categories of the TBCL (Taiwan Benchmarks for the Chinese Language). The materials consist of three volumes with 138 units (A0: 25 units, A1: 46 units, A2: 67 units). Each unit has six stages: Situation Introduction (情境導入) → Situational Dialogue (情境對話) → Vocabulary (詞彙) → Communicative Tasks (溝通任務) → Grammar Focus (語法聚焦) → Reflection and Progress (反思與進度). Each unit also has a unit test, and each volume has a mock exam.'),
-  L('評鑑資料包括：（1）三冊教材全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材連結：〔連結〕（練習、單元測驗、模擬考試、音檔）。評鑑方式如下：',
-    'You will receive: (1) the full text of the three volumes (Word files: situations, dialogues, vocabulary, grammar); (2) a link to the digital materials: 〔link〕 (exercises, unit tests, mock exams, audio). Please evaluate as follows:'),
+  L(`評鑑資料包括：（1）三冊教材全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）：第一冊 ${LINK(1)}、第二冊 ${LINK(2)}、第三冊 ${LINK(3)}。評鑑方式如下：`,
+    `You will receive: (1) the full text of the three volumes (Word files: situations, dialogues, vocabulary, grammar); (2) the digital materials (exercises, unit tests, mock exams, audio; works on a phone, tablet or computer, no sign-up needed): Vol. 1 ${LINK(1)}, Vol. 2 ${LINK(2)}, Vol. 3 ${LINK(3)}. Please evaluate as follows:`),
 ]) body.push(p(s, para));
 (VN ? [
   L([t('1. 請先'), t('閱讀完本冊的全部單元', { bold: true }), t('，再填寫評分。')],
