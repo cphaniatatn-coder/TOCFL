@@ -5,7 +5,8 @@
      node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v1 (EN).docx" en    (English)
    Satu guru = satu volume (keputusan Carli 2026-12-08): tambahkan nomor volume 1|2|3, mis.
      node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v2 第一冊 A0.docx" 1
-   → hanya kolom volume itu, link app volume itu terisi, butir 23–32 & 總體判斷 untuk volume itu. */
+   → hanya kolom volume itu, link app volume itu terisi, bagian 三 & 總體判斷 untuk volume itu.
+   2026-12-08: +2 butir 趣味性 (13 di 情境對話, 24 di 練習與測驗) → 34 butir: 1–24 bagian 二, 25–34 bagian 三. */
 const fs = require('fs');
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType,
@@ -81,6 +82,7 @@ const groups = [
     L('對話自然地使用了該單元的生詞與語法。', 'The dialogues use the unit’s new words and grammar naturally.'),
     L('對話難度符合該級別學習者的程度。', 'The difficulty of the dialogues suits learners at this level.'),
     L('人物與文化內容恰當，沒有刻板印象或對任何國家、文化的負面描述。', 'The characters and cultural content are appropriate, with no stereotypes or negative portrayals of any country or culture.'),
+    L('對話的情節與人物能引起學習者的學習興趣。', 'The storylines and characters of the dialogues arouse learners’ interest.'),   // 趣味性 (2026-12-08)
   ]],
   [L('（三）語法說明', '(3) Grammar explanations'), [
     L('語法說明清楚、簡潔，學習者能夠自行理解。', 'The grammar explanations are clear and concise enough for learners to understand on their own.'),
@@ -95,6 +97,7 @@ const groups = [
     L('題目的圖片清楚，能正確表達題意。', 'The pictures in the questions are clear and convey the intended meaning correctly.'),
     L('答題後的解析能幫助學習者了解自己錯在哪裡。', 'The explanations shown after answering help learners understand their mistakes.'),
     L('模擬考試的結構（題數、順序、時間）有助於學習者熟悉正式考試。', 'The structure of the mock exam (number of questions, order, time) helps learners become familiar with the real exam.'),
+    L('練習與測驗的形式多樣，不會讓學習者感到枯燥。', 'The exercises and tests come in varied formats and do not feel monotonous to learners.'),   // 趣味性 (2026-12-08)
   ]],
   [L('（五）教學設計', '(5) Instructional design'), [
     L('六個階段的學習流程合理，有助於學習者逐步完成單元目標。', 'The six-stage learning sequence is logical and helps learners reach the unit objectives step by step.'),
@@ -121,6 +124,11 @@ const openQ = [
   L('若將本教材用於您的教學，您會如何使用？（如課前預習、課堂練習、課後複習、考前衝刺）', 'If you used these materials in your teaching, how would you use them? (e.g. preparation before class, in-class practice, review after class, final exam preparation)'),
   L('其他建議：', 'Other suggestions:'),
 ];
+
+// nomor butir: bagian II = kelompok 1–4, bagian III = sisanya
+const N2 = groups.slice(0, 4).reduce((a, g) => a + g[1].length, 0);
+const N3 = groups.reduce((a, g) => a + g[1].length, 0);
+const R2 = `1–${N2}`, R3 = `${N2 + 1}–${N3}`;
 
 // ---------- susun ----------
 const body = [];
@@ -204,15 +212,15 @@ function tabelButir(gs, heads, CW) {
 const SKALA = L('5 = 非常同意　4 = 同意　3 = 普通　2 = 不同意　1 = 非常不同意',
   '5 = strongly agree　4 = agree　3 = neutral　2 = disagree　1 = strongly disagree');
 
-// II. per volume (butir 1–22)
+// II. per volume (butir 1–24)
 if (VN) {
-  body.push(h(L('二、內容與練習評鑑（第 1–22 題）', 'Part II. Content and Exercises (Items 1–22)'), 28));
+  body.push(h(L(`二、內容與練習評鑑（第 ${R2} 題）`, `Part II. Content and Exercises (Items ${R2})`), 28));
   body.push(p(L([t('填答說明：', { bold: true }), t('請於'), t('閱讀完本冊全部單元以後', { bold: true }), t('，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明原因或修改建議，並盡量註明單元代碼（如 B19）。')],
     [t('Instructions: ', { bold: true }), t('After '), t('reading all the units of this volume', { bold: true }), t(', put a ✓ in the appropriate column. For any item rated 1–3, please explain why or suggest a revision in the “Comments” column, giving unit codes where possible (e.g. B19).')])));
   body.push(p(SKALA));
   tabelButir(groups.slice(0, 4), ['5', '4', '3', '2', '1'], [700, 4370, 450, 450, 450, 450, 450, W - 700 - 4370 - 2250]);
 } else {
-body.push(h(L('二、各冊評鑑（第 1–22 題）', 'Part II. Evaluation by Volume (Items 1–22)'), 28));
+body.push(h(L(`二、各冊評鑑（第 ${R2} 題）`, `Part II. Evaluation by Volume (Items ${R2})`), 28));
 body.push(p(L([t('填答說明：', { bold: true }), t('請於'), t('閱讀完該冊全部單元以後', { bold: true }), t('，在該冊欄位中填入 1–5 的分數。')],
   [t('Instructions: ', { bold: true }), t('After '), t('reading all the units of a volume', { bold: true }), t(', write a score from 1 to 5 in that volume’s column.')])));
 body.push(p(SKALA));
@@ -221,8 +229,8 @@ body.push(p(L('評為 1–3 分的項目，敬請於「意見」欄說明原因�
 tabelButir(groups.slice(0, 4), EN ? ['Vol. 1 (A0)', 'Vol. 2 (A1)', 'Vol. 3 (A2)'] : VOL, [700, 4100, 900, 900, 900, W - 700 - 4100 - 2700]);
 }
 
-// III. umum (butir 23–32)
-body.push(h(L('三、整體評鑑（第 23–32 題）', 'Part III. Overall Evaluation (Items 23–32)'), 28, { pageBreakBefore: true }));
+// III. umum (butir 25–34)
+body.push(h(L(`三、整體評鑑（第 ${R3} 題）`, `Part III. Overall Evaluation (Items ${R3})`), 28, { pageBreakBefore: true }));
 if (VN) body.push(p(L([t('填答說明：', { bold: true }), t('請就本冊的整體情形，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明。')],
   [t('Instructions: ', { bold: true }), t('Considering this volume as a whole, put a ✓ in the appropriate column. For any item rated 1–3, please explain in the “Comments” column.')])));
 else body.push(p(L([t('填答說明：', { bold: true }), t('三冊評鑑完畢後，請就整套教材，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明。')],
