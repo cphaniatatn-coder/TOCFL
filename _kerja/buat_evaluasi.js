@@ -2,7 +2,10 @@
    專家評鑑表-v1.md (Bagian 1); bila butir di .md berubah, ubah juga di sini (kedua bahasa).
    Pakai (butuh npm install docx; set NODE_PATH bila perlu):
      node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v1.docx"            (Mandarin)
-     node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v1 (EN).docx" en    (English) */
+     node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v1 (EN).docx" en    (English)
+   Satu guru = satu volume (keputusan Carli 2026-12-08): tambahkan nomor volume 1|2|3, mis.
+     node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v2 第一冊 A0.docx" 1
+   → hanya kolom volume itu, link app volume itu terisi, butir 23–32 & 總體判斷 untuk volume itu. */
 const fs = require('fs');
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType,
@@ -10,7 +13,11 @@ const {
 } = require('docx');
 
 const OUT = process.argv[2];
-const EN = process.argv[3] === 'en';
+const ARGS = process.argv.slice(3);
+const EN = ARGS.includes('en');
+const VN = +(ARGS.find(a => /^[123]$/.test(a)) || 0);   // 0 = ketiga volume (v1)
+const UNIT = [25, 46, 67];
+const LINK = n => `https://cphaniatatn-coder.github.io/TOCFL/#/v/${n}`;
 const L = (zh, en) => (EN ? en : zh);
 const FONT = { ascii: 'Times New Roman', hAnsi: 'Times New Roman', eastAsia: '標楷體', cs: 'Times New Roman' };
 const W = 9638; // A4 lebar 11906 - margin 2×1134
@@ -39,7 +46,9 @@ const cell = (text, width, o = {}) => new TableCell({
 });
 
 // ---------- isi ----------
-const VOL = [L('第一冊 A0', 'Vol. 1 (A0)'), L('第二冊 A1', 'Vol. 2 (A1)'), L('第三冊 A2', 'Vol. 3 (A2)')];
+const VOL_ALL = [L('第一冊 A0', 'Vol. 1 (A0)'), L('第二冊 A1', 'Vol. 2 (A1)'), L('第三冊 A2', 'Vol. 3 (A2)')];
+const VOL = VN ? [VOL_ALL[VN - 1]] : VOL_ALL;
+const NAMA_VOL = VN ? VOL_ALL[VN - 1] + L(`（${UNIT[VN - 1]} 單元）`, ` (${UNIT[VN - 1]} units)`) : '';
 
 const info = [
   [L('評鑑者代號（由研究者填寫）', 'Reviewer code (filled in by the researcher)'), 'T____'],
@@ -48,8 +57,10 @@ const info = [
   [L('華語教學年資', 'Years of teaching Chinese'), L('☐ 未滿 3 年　☐ 3–5 年　☐ 6–10 年　☐ 10 年以上', '☐ Less than 3　☐ 3–5　☐ 6–10　☐ More than 10')],
   [L('是否教過 TOCFL 備考課程', 'Have you taught TOCFL preparation courses?'), L('☐ 是（約 ____ 年）　☐ 否', '☐ Yes (about ____ years)　☐ No')],
   [L('主要教學對象的程度', 'Main level of your students'), L('☐ 入門基礎級（Band A）　☐ 進階高階級（Band B）　☐ 流利精通級（Band C）', '☐ Band A　☐ Band B　☐ Band C')],
-  [L('已閱讀的範圍', 'Volumes read in full'), VOL.map(v => '☐ ' + v + L(' 全文', '')).join('　')],
-  [L('實際操作的單元（自選）', 'Units tried in the app (your choice)'), L('第一冊：________　第二冊：________　第三冊：________', 'Vol. 1: ________　Vol. 2: ________　Vol. 3: ________')],
+  VN ? [L('評鑑的冊別', 'Volume evaluated'), NAMA_VOL + L('　☐ 已閱讀全部單元', '　☐ all units read')]
+     : [L('已閱讀的範圍', 'Volumes read in full'), VOL.map(v => '☐ ' + v + L(' 全文', '')).join('　')],
+  VN ? [L('實際操作的單元（自選）', 'Units tried in the app (your choice)'), '________________________________']
+     : [L('實際操作的單元（自選）', 'Units tried in the app (your choice)'), L('第一冊：________　第二冊：________　第三冊：________', 'Vol. 1: ________　Vol. 2: ________　Vol. 3: ________')],
   [L('使用的裝置', 'Device used'), L('☐ 手機　☐ 平板　☐ 電腦', '☐ Phone　☐ Tablet　☐ Computer')],
   [L('評鑑日期', 'Date of review'), L('______ 年 ____ 月 ____ 日', '____ / ____ / ________ (day / month / year)')],
 ];
@@ -123,20 +134,32 @@ body.push(new Paragraph({
 }));
 body.push(p(L('敬愛的老師您好：', 'Dear Teacher,')));
 const para = { indent: { firstLine: EN ? 0 : 480 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: EN ? 120 : 80, line: 300 } };
-for (const s of [
+for (const s of VN ? [
+  L(`本研究以 TBCL 情境為架構，設計一套準備華語文能力測驗（TOCFL）入門基礎級（Band A）的數位教材，共三冊 138 個單元。每個單元包含六個階段：情境導入 → 情境對話 → 詞彙 → 溝通任務 → 語法聚焦 → 反思與進度，並附有單元測驗與模擬考試。敬請老師評鑑其中的${NAMA_VOL}。`,
+    `This study has designed a set of digital learning materials for preparing for the TOCFL Band A, organized around the situational categories of the TBCL. The materials consist of three volumes with 138 units in total. Each unit has six stages: Situation Introduction (情境導入) → Situational Dialogue (情境對話) → Vocabulary (詞彙) → Communicative Tasks (溝通任務) → Grammar Focus (語法聚焦) → Reflection and Progress (反思與進度), with a unit test, and each volume has a mock exam. We kindly ask you to evaluate ${NAMA_VOL}.`),
+  L(`評鑑資料包括：（1）${VOL_ALL[VN - 1]}全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材連結：${LINK(VN)}（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。評鑑方式如下：`,
+    `You will receive: (1) the full text of ${VOL_ALL[VN - 1]} (Word file: situations, dialogues, vocabulary, grammar); (2) a link to the digital materials: ${LINK(VN)} (exercises, unit tests, mock exam, audio; works on a phone, tablet or computer, no sign-up needed). Please evaluate as follows:`),
+] : [
   L('本研究以 TBCL 情境為架構，設計一套準備華語文能力測驗（TOCFL）入門基礎級（Band A）的數位教材，共三冊 138 個單元（A0：25 單元、A1：46 單元、A2：67 單元）。每個單元包含六個階段：情境導入 → 情境對話 → 詞彙 → 溝通任務 → 語法聚焦 → 反思與進度，並附有單元測驗與模擬考試。',
     'This study has designed a set of digital learning materials for preparing for the TOCFL Band A, organized around the situational categories of the TBCL (Taiwan Benchmarks for the Chinese Language). The materials consist of three volumes with 138 units (A0: 25 units, A1: 46 units, A2: 67 units). Each unit has six stages: Situation Introduction (情境導入) → Situational Dialogue (情境對話) → Vocabulary (詞彙) → Communicative Tasks (溝通任務) → Grammar Focus (語法聚焦) → Reflection and Progress (反思與進度). Each unit also has a unit test, and each volume has a mock exam.'),
   L('評鑑資料包括：（1）三冊教材全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材連結：〔連結〕（練習、單元測驗、模擬考試、音檔）。評鑑方式如下：',
     'You will receive: (1) the full text of the three volumes (Word files: situations, dialogues, vocabulary, grammar); (2) a link to the digital materials: 〔link〕 (exercises, unit tests, mock exams, audio). Please evaluate as follows:'),
 ]) body.push(p(s, para));
-[
+(VN ? [
+  L([t('1. 請先'), t('閱讀完本冊的全部單元', { bold: true }), t('，再填寫評分。')],
+    [t('1. Please '), t('read all the units of this volume first', { bold: true }), t(', then fill in the ratings.')]),
+  [t(L('2. 練習與測驗、音檔及介面只能在數位教材中檢視，請自行選擇數個單元實際操作，並於基本資料中填寫單元代碼。',
+    '2. The exercises, tests, audio and interface can only be seen in the digital materials. Please try several units of your choice in the app and write their codes in Part I.'))],
+  [t(L('3. 評為 1–3 分的項目，敬請於「意見」欄說明原因或修改建議，並盡量註明單元代碼（如 B19）。',
+    '3. For any item rated 1–3, please explain why or suggest a revision in the “Comments” column, giving unit codes where possible (e.g. B19).'))],
+] : [
   L([t('1. 請以「冊」為單位評鑑：'), t('閱讀完一冊的全部單元以後', { bold: true }), t('，再填寫該冊的評分。')],
     [t('1. Evaluate one volume at a time: '), t('read all the units of a volume first', { bold: true }), t(', then fill in the ratings for that volume.')]),
   [t(L('2. 練習與測驗、音檔及介面只能在數位教材中檢視，請於各冊自行選擇數個單元實際操作，並於基本資料中填寫單元代碼。',
     '2. The exercises, tests, audio and interface can only be seen in the digital materials. For each volume, please try several units of your choice in the app and write their codes in Part I.'))],
   [t(L('3. 三冊評鑑完畢後，再填寫「整體評鑑」、開放式問題與總體判斷。',
     '3. After evaluating all three volumes, please complete Part III (Overall Evaluation), Part IV (Open-ended Questions) and Part V (Overall Judgment).'))],
-].forEach(r => body.push(p(r, { indent: { left: EN ? 360 : 840, hanging: 360 }, alignment: AlignmentType.JUSTIFIED })));
+]).forEach(r => body.push(p(r, { indent: { left: EN ? 360 : 840, hanging: 360 }, alignment: AlignmentType.JUSTIFIED })));
 body.push(p(L('全部評鑑約需數日，建議於〔日期〕前完成。您的意見僅供本研究與教材修訂使用，個人資料不會公開。衷心感謝您撥冗協助！',
   'The whole evaluation will take several days; we would be grateful if you could complete it by 〔date〕. Your feedback will be used only for this study and for revising the materials, and your personal information will be kept confidential. Thank you very much for your time and help!'), para));
 if (EN) {
@@ -182,6 +205,13 @@ const SKALA = L('5 = 非常同意　4 = 同意　3 = 普通　2 = 不同意　1 
   '5 = strongly agree　4 = agree　3 = neutral　2 = disagree　1 = strongly disagree');
 
 // II. per volume (butir 1–22)
+if (VN) {
+  body.push(h(L('二、內容與練習評鑑（第 1–22 題）', 'Part II. Content and Exercises (Items 1–22)'), 28));
+  body.push(p(L([t('填答說明：', { bold: true }), t('請於'), t('閱讀完本冊全部單元以後', { bold: true }), t('，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明原因或修改建議，並盡量註明單元代碼（如 B19）。')],
+    [t('Instructions: ', { bold: true }), t('After '), t('reading all the units of this volume', { bold: true }), t(', put a ✓ in the appropriate column. For any item rated 1–3, please explain why or suggest a revision in the “Comments” column, giving unit codes where possible (e.g. B19).')])));
+  body.push(p(SKALA));
+  tabelButir(groups.slice(0, 4), ['5', '4', '3', '2', '1'], [700, 4370, 450, 450, 450, 450, 450, W - 700 - 4370 - 2250]);
+} else {
 body.push(h(L('二、各冊評鑑（第 1–22 題）', 'Part II. Evaluation by Volume (Items 1–22)'), 28));
 body.push(p(L([t('填答說明：', { bold: true }), t('請於'), t('閱讀完該冊全部單元以後', { bold: true }), t('，在該冊欄位中填入 1–5 的分數。')],
   [t('Instructions: ', { bold: true }), t('After '), t('reading all the units of a volume', { bold: true }), t(', write a score from 1 to 5 in that volume’s column.')])));
@@ -189,10 +219,13 @@ body.push(p(SKALA));
 body.push(p(L('評為 1–3 分的項目，敬請於「意見」欄說明原因或修改建議，並盡量註明單元代碼（如 B19）。',
   'For any item rated 1–3, please explain why or suggest a revision in the “Comments” column, giving unit codes where possible (e.g. B19).')));
 tabelButir(groups.slice(0, 4), EN ? ['Vol. 1 (A0)', 'Vol. 2 (A1)', 'Vol. 3 (A2)'] : VOL, [700, 4100, 900, 900, 900, W - 700 - 4100 - 2700]);
+}
 
 // III. umum (butir 23–32)
 body.push(h(L('三、整體評鑑（第 23–32 題）', 'Part III. Overall Evaluation (Items 23–32)'), 28, { pageBreakBefore: true }));
-body.push(p(L([t('填答說明：', { bold: true }), t('三冊評鑑完畢後，請就整套教材，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明。')],
+if (VN) body.push(p(L([t('填答說明：', { bold: true }), t('請就本冊的整體情形，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明。')],
+  [t('Instructions: ', { bold: true }), t('Considering this volume as a whole, put a ✓ in the appropriate column. For any item rated 1–3, please explain in the “Comments” column.')])));
+else body.push(p(L([t('填答說明：', { bold: true }), t('三冊評鑑完畢後，請就整套教材，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明。')],
   [t('Instructions: ', { bold: true }), t('After evaluating all three volumes, put a ✓ in the appropriate column for the materials as a whole. For any item rated 1–3, please explain in the “Comments” column.')])));
 body.push(p(SKALA));
 tabelButir(groups.slice(4), ['5', '4', '3', '2', '1'], [700, 4370, 450, 450, 450, 450, 450, W - 700 - 4370 - 2250]);
@@ -211,12 +244,12 @@ openQ.forEach((q, i) => {
 });
 
 // V. keputusan
-body.push(h(L('五、總體判斷（請於各冊勾選一項）', 'Part V. Overall Judgment (tick one for each volume)'), 28));
+body.push(h(VN ? L('五、總體判斷（請勾選一項）', 'Part V. Overall Judgment (tick one)') : L('五、總體判斷（請於各冊勾選一項）', 'Part V. Overall Judgment (tick one for each volume)'), 28));
 {
-  const CW = [W - 3 * 1500, 1500, 1500, 1500];
+  const CW = [W - VOL.length * 1500, ...VOL.map(() => 1500)];
   const rows = [[L('判斷', 'Judgment'), ...VOL],
     ...[L('可直接使用', 'Can be used as it is'), L('經小幅修改後即可使用', 'Can be used after minor revisions'),
-      L('需大幅修改後才能使用', 'Can be used only after major revisions'), L('不適合使用', 'Not suitable for use')].map(x => [x, '☐', '☐', '☐'])]
+      L('需大幅修改後才能使用', 'Can be used only after major revisions'), L('不適合使用', 'Not suitable for use')].map(x => [x, ...VOL.map(() => '☐')])]
     .map((r, i) => new TableRow({ cantSplit: true, children: r.map((x, j) => cell(x, CW[j], { center: j > 0 || i === 0, bold: i === 0, fill: i === 0 ? 'D9D9D9' : undefined })) }));
   body.push(new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, rows }));
 }
