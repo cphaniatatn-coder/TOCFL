@@ -1,12 +1,15 @@
-/* 專家評鑑表 (lembar penilaian guru, per volume) → Word, Mandarin atau English. Sumber isi = 05 Thesis Carli/論文/
-   專家評鑑表-v1.md (Bagian 1); bila butir di .md berubah, ubah juga di sini (kedua bahasa).
+/* 專家評鑑表 (lembar penilaian guru, per volume) → Word, Mandarin atau English. Catatan & pemetaan butir: 05 Thesis Carli/論文/
+   專家評鑑表-v3.md; butir = skrip ini (ubah kedua bahasa, lalu perbarui nomor di .md).
    Pakai (butuh npm install docx; set NODE_PATH bila perlu):
      node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v1.docx"            (Mandarin)
      node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v1 (EN).docx" en    (English)
    Satu guru = satu volume (keputusan Carli 2026-12-08): tambahkan nomor volume 1|2|3, mis.
      node _kerja/buat_evaluasi.js "05 Thesis Carli/論文/專家評鑑表-v2 第一冊 A0.docx" 1
    → hanya kolom volume itu, link app volume itu terisi, bagian 三 & 總體判斷 untuk volume itu.
-   2026-12-08: +2 butir 趣味性 (13 di 情境對話, 24 di 練習與測驗) → 34 butir: 1–24 bagian 二, 25–34 bagian 三. */
+   2026-12-08: +2 butir 趣味性 (13 di 情境對話, 24 di 練習與測驗) → 34 butir: 1–24 bagian 二, 25–34 bagian 三.
+   2026-12-09 (v3, mengacu form 張郁瑄 2024 ← 曾品霓 2017 ← 趙金銘 1998): +最高學歷, +教過印尼籍學生, +能否閱讀印尼文,
+   +butir 8 (印尼文解釋; boleh dilewati), +butir 19 (練習涵蓋生詞與語法), +難易度 di bagian 五 → 36 butir:
+   1–26 bagian 二, 27–36 bagian 三. Sumber butir = skrip ini; pemetaan ke 編寫原則 di 專家評鑑表-v3.md. */
 const fs = require('fs');
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType,
@@ -53,10 +56,13 @@ const NAMA_VOL = VN ? VOL_ALL[VN - 1] + L(`（${UNIT[VN - 1]} 單元）`, ` (${U
 
 const info = [
   [L('評鑑者代號（由研究者填寫）', 'Reviewer code (filled in by the researcher)'), 'T____'],
+  [L('最高學歷', 'Highest degree'), L('☐ 博士　☐ 碩士　☐ 學士　☐ 其他：________', '☐ PhD　☐ Master’s　☐ Bachelor’s　☐ Other: ________')],
   [L('目前職務', 'Current position'), L('☐ 大學／語言中心華語教師　☐ 海外華語教師　☐ 華語教學研究者　☐ 其他：________',
     '☐ Chinese teacher at a university / language center　☐ Chinese teacher outside Taiwan　☐ Researcher in teaching Chinese　☐ Other: ________')],
   [L('華語教學年資', 'Years of teaching Chinese'), L('☐ 未滿 3 年　☐ 3–5 年　☐ 6–10 年　☐ 10 年以上', '☐ Less than 3　☐ 3–5　☐ 6–10　☐ More than 10')],
   [L('是否教過 TOCFL 備考課程', 'Have you taught TOCFL preparation courses?'), L('☐ 是（約 ____ 年）　☐ 否', '☐ Yes (about ____ years)　☐ No')],
+  [L('是否教過印尼籍學生華語', 'Have you taught Chinese to Indonesian students?'), L('☐ 是（約 ____ 年）　☐ 否', '☐ Yes (about ____ years)　☐ No')],
+  [L('能否閱讀印尼文', 'Can you read Indonesian?'), L('☐ 能　☐ 不能（第 8 題請略過）', '☐ Yes　☐ No (please skip Item 8)')],
   [L('主要教學對象的程度', 'Main level of your students'), L('☐ 入門基礎級（Band A）　☐ 進階高階級（Band B）　☐ 流利精通級（Band C）', '☐ Band A　☐ Band B　☐ Band C')],
   VN ? [L('評鑑的冊別', 'Volume evaluated'), NAMA_VOL + L('　☐ 已閱讀全部單元', '　☐ all units read')]
      : [L('已閱讀的範圍', 'Volumes read in full'), VOL.map(v => '☐ ' + v + L(' 全文', '')).join('　')],
@@ -75,6 +81,7 @@ const groups = [
     L('每個單元的語法點數量（約 2 個）適合學習者負荷。', 'The number of grammar points per unit (about 2) is a manageable load for learners.'),
     L('單元之間由易到難排列，難度循序漸進。', 'Units are ordered from easy to difficult, and difficulty increases gradually.'),
     L('教材內容（詞彙、語法、注音、拼音、解釋）正確無誤。', 'The content (vocabulary, grammar, Zhuyin, Pinyin, explanations) is accurate.'),
+    L('印尼文的生詞解釋與說明正確，容易理解。（不懂印尼文者請略過）', 'The Indonesian word meanings and explanations are accurate and easy to understand. (Skip if you do not read Indonesian.)'),   // v3: 張郁瑄 (2024) 翻譯正確
   ]],
   [L('（二）情境對話', '(2) Situational dialogues'), [
     L('對話內容自然，符合臺灣華語的真實使用情形。', 'The dialogues are natural and reflect how Mandarin is actually used in Taiwan.'),
@@ -91,6 +98,7 @@ const groups = [
   ]],
   [L('（四）練習與測驗（與 TOCFL 的對應）', '(4) Exercises and tests (alignment with the TOCFL)'), [
     L('練習與單元測驗的題型符合 TOCFL 入門基礎級聽力與閱讀的正式題型。', 'The exercise and unit-test question types match the official TOCFL Band A listening and reading question types.'),
+    L('練習與測驗涵蓋了該單元的生詞與語法。', 'The exercises and tests cover the new words and grammar of each unit.'),   // v3: 張郁瑄 (2024) 練習活動覆蓋全部的教學內容
     L('題目的難度符合該級別學習者的程度。', 'The difficulty of the questions suits learners at this level.'),
     L('題目敘述與選項清楚，正確答案只有一個。', 'Question stems and options are clear, and each question has only one correct answer.'),
     L('誘答選項（錯誤選項）合理，具有鑑別度。', 'The distractors (wrong options) are plausible and discriminate well.'),
@@ -212,7 +220,7 @@ function tabelButir(gs, heads, CW) {
 const SKALA = L('5 = 非常同意　4 = 同意　3 = 普通　2 = 不同意　1 = 非常不同意',
   '5 = strongly agree　4 = agree　3 = neutral　2 = disagree　1 = strongly disagree');
 
-// II. per volume (butir 1–24)
+// II. per volume (butir 1–26)
 if (VN) {
   body.push(h(L(`二、內容與練習評鑑（第 ${R2} 題）`, `Part II. Content and Exercises (Items ${R2})`), 28));
   body.push(p(L([t('填答說明：', { bold: true }), t('請於'), t('閱讀完本冊全部單元以後', { bold: true }), t('，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明原因或修改建議，並盡量註明單元代碼（如 B19）。')],
@@ -229,7 +237,7 @@ body.push(p(L('評為 1–3 分的項目，敬請於「意見」欄說明原因�
 tabelButir(groups.slice(0, 4), EN ? ['Vol. 1 (A0)', 'Vol. 2 (A1)', 'Vol. 3 (A2)'] : VOL, [700, 4100, 900, 900, 900, W - 700 - 4100 - 2700]);
 }
 
-// III. umum (butir 25–34)
+// III. umum (butir 27–36)
 body.push(h(L(`三、整體評鑑（第 ${R3} 題）`, `Part III. Overall Evaluation (Items ${R3})`), 28, { pageBreakBefore: true }));
 if (VN) body.push(p(L([t('填答說明：', { bold: true }), t('請就本冊的整體情形，在適當的數字欄內打 ✓。評為 1–3 分的項目，敬請於「意見」欄說明。')],
   [t('Instructions: ', { bold: true }), t('Considering this volume as a whole, put a ✓ in the appropriate column. For any item rated 1–3, please explain in the “Comments” column.')])));
@@ -252,13 +260,22 @@ openQ.forEach((q, i) => {
 });
 
 // V. keputusan
-body.push(h(VN ? L('五、總體判斷（請勾選一項）', 'Part V. Overall Judgment (tick one)') : L('五、總體判斷（請於各冊勾選一項）', 'Part V. Overall Judgment (tick one for each volume)'), 28));
-{
+body.push(h(VN ? L('五、總體判斷（每題請勾選一項）', 'Part V. Overall Judgment (tick one for each question)') : L('五、總體判斷（每題請於各冊勾選一項）', 'Part V. Overall Judgment (tick one per volume for each question)'), 28));
+const LV = VN ? L(` TBCL 第${'一二三'[VN - 1]}級`, `TBCL Level ${VN}`) : L('該級（TBCL 第一至三級）', 'the corresponding level (TBCL Levels 1–3)');
+for (const [judul, kol, pil] of [
+  // v3: 難易度 mengikuti 張郁瑄 (2024) — tidak masuk rerata skor
+  [L(`1. 您認為${VN ? '本冊' : '各冊'}對${LV}的學習者而言，難易度為何？`, `1. How difficult is ${VN ? 'this volume' : 'each volume'} for learners at ${LV}?`),
+    L('難易度', 'Difficulty'),
+    [L('太簡單', 'Too easy'), L('有點簡單', 'A little easy'), L('適中', 'Just right'), L('有點難', 'A little difficult'), L('太難', 'Too difficult')]],
+  [L(`2. 您認為${VN ? '本冊' : '各冊'}的使用情形為何？`, `2. Is ${VN ? 'this volume' : 'each volume'} ready to be used?`),
+    L('判斷', 'Judgment'),
+    [L('可直接使用', 'Can be used as it is'), L('經小幅修改後即可使用', 'Can be used after minor revisions'),
+      L('需大幅修改後才能使用', 'Can be used only after major revisions'), L('不適合使用', 'Not suitable for use')]],
+]) {
+  body.push(p(judul, { keepNext: true, spacing: { before: 120, after: 80 } }));
   const CW = [W - VOL.length * 1500, ...VOL.map(() => 1500)];
-  const rows = [[L('判斷', 'Judgment'), ...VOL],
-    ...[L('可直接使用', 'Can be used as it is'), L('經小幅修改後即可使用', 'Can be used after minor revisions'),
-      L('需大幅修改後才能使用', 'Can be used only after major revisions'), L('不適合使用', 'Not suitable for use')].map(x => [x, ...VOL.map(() => '☐')])]
-    .map((r, i) => new TableRow({ cantSplit: true, children: r.map((x, j) => cell(x, CW[j], { center: j > 0 || i === 0, bold: i === 0, fill: i === 0 ? 'D9D9D9' : undefined })) }));
+  const rows = [[kol, ...VOL], ...pil.map(x => [x, ...VOL.map(() => '☐')])]
+    .map((r, i) => new TableRow({ cantSplit: true, children: r.map((x, j) => cell(x, CW[j], { center: j > 0 || i === 0, bold: i === 0, fill: i === 0 ? 'D9D9D9' : undefined, keep: i < pil.length })) }));
   body.push(new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, rows }));
 }
 body.push(p(L('評鑑者簽名：____________________　　日期：____________________', 'Reviewer’s signature: ____________________　　Date: ____________________'), { spacing: { before: 480 } }));
