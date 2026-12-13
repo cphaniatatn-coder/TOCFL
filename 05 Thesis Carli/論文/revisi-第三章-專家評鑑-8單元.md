@@ -86,7 +86,7 @@ Letakkan di 第三節 一 atau di awal 第五節 二 (pilih satu).
 
 • Kalimat lama 「不計算 I-CVI……因為每冊只有一位」 dihapus — alasannya sudah tidak berlaku.
 
-• Butir 8 (bahasa Indonesia): n bisa kurang dari 3 bila ada guru yang tidak bisa membaca Indonesia → tulis n per butir.
+• Butir 8 (terjemahan Indonesia) dan butir 24 (解析, berbahasa Indonesia) boleh dilewati guru yang tidak bisa membaca Indonesia → n bisa kurang dari 3; tulis n per butir, dan rerata prinsip dihitung dari butir yang terisi.
 
 ## E. 表3-y — usulan revisi
 

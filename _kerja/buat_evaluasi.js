@@ -80,7 +80,7 @@ const info = [
   [L('華語教學年資', 'Years of teaching Chinese'), L('☐ 未滿 3 年　☐ 3–5 年　☐ 6–10 年　☐ 10 年以上', '☐ Less than 3　☐ 3–5　☐ 6–10　☐ More than 10')],
   [L('是否教過 TOCFL 備考課程', 'Have you taught TOCFL preparation courses?'), L('☐ 是（約 ____ 年）　☐ 否', '☐ Yes (about ____ years)　☐ No')],
   [L('是否教過印尼籍學生華語', 'Have you taught Chinese to Indonesian students?'), L('☐ 是（約 ____ 年）　☐ 否', '☐ Yes (about ____ years)　☐ No')],
-  [L('能否閱讀印尼文', 'Can you read Indonesian?'), L('☐ 能　☐ 不能（第 8 題請略過）', '☐ Yes　☐ No (please skip Item 8)')],
+  [L('能否閱讀印尼文', 'Can you read Indonesian?'), SAMPEL ? '☐ 能　☐ 不能（第 8、24 題請略過）' : L('☐ 能　☐ 不能（第 8 題請略過）', '☐ Yes　☐ No (please skip Item 8)')],
   [L('主要教學對象的程度', 'Main level of your students'), L('☐ 入門基礎級（Band A）　☐ 進階高階級（Band B）　☐ 流利精通級（Band C）', '☐ Band A　☐ Band B　☐ Band C')],
   SAMPEL ? ['評鑑的單元', `第二冊 A1：${KODE}　☐ 已閱讀並操作全部 ${SAMPEL.length} 個單元`]
   : VN ? [L('評鑑的冊別', 'Volume evaluated'), NAMA_VOL + L('　☐ 已閱讀全部單元', '　☐ all units read')]
@@ -123,7 +123,7 @@ const groups = [
     L('題目敘述與選項清楚，正確答案只有一個。', 'Question stems and options are clear, and each question has only one correct answer.'),
     L('誘答選項（錯誤選項）合理，具有鑑別度。', 'The distractors (wrong options) are plausible and discriminate well.'),
     L('題目的圖片清楚，能正確表達題意。', 'The pictures in the questions are clear and convey the intended meaning correctly.'),
-    L('答題後的解析能幫助學習者了解自己錯在哪裡。', 'The explanations shown after answering help learners understand their mistakes.'),
+    SAMPEL ? '答題後的解析能幫助學習者了解自己錯在哪裡。（解析為印尼文，不懂印尼文者請略過）' : L('答題後的解析能幫助學習者了解自己錯在哪裡。', 'The explanations shown after answering help learners understand their mistakes.'),
     L('模擬考試的結構（題數、順序、時間）有助於學習者熟悉正式考試。', 'The structure of the mock exam (number of questions, order, time) helps learners become familiar with the real exam.'),
     L('練習與測驗的形式多樣，不會讓學習者感到枯燥。', 'The exercises and tests come in varied formats and do not feel monotonous to learners.'),   // 趣味性 (2026-12-08)
   ]],
@@ -192,7 +192,7 @@ if (SAMPEL) {
       .map((r, i) => new TableRow({ cantSplit: true, tableHeader: i === 0,
         children: r.map((x, j) => cell(x, CW[j], { bold: i === 0, fill: i === 0 ? 'D9D9D9' : undefined, center: i === 0 || j === 0, size: 21 })) })),
   }));
-  body.push(p(`評鑑資料包括：（1）${SAMPEL.length} 個單元全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。數位教材網址：${LINK_EVAL}（只包含這 ${SAMPEL.length} 個單元，以及由這些單元題目組成的模擬考試與詞彙練習）。評鑑方式如下：`,
+  body.push(p(`評鑑資料包括：（1）${SAMPEL.length} 個單元全文（Word 檔：情境、對話、詞彙、語法）；（2）${SAMPEL.length} 個單元的練習與單元測驗（Word 檔：題目、聽力錄音內容、答案與解析）；（3）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。數位教材網址：${LINK_EVAL}（只包含這 ${SAMPEL.length} 個單元，以及由這些單元題目組成的模擬考試與詞彙練習）。評鑑方式如下：`,
     { ...para, spacing: { before: 160, after: 80, line: 300 } }));
 }
 (SAMPEL ? [
