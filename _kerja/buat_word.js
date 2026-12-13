@@ -1,7 +1,9 @@
 /* Dokumen Word modul (dialog → kosakata → grammar), satu file per volume, dari data/modul_vol{1,2,3}.json.
    Pakai: npm install docx (di folder mana saja; set NODE_PATH bila perlu), lalu
-     node _kerja/buat_word.js [folder_keluaran] [id|en]
-   Default: folder "Modul Word" di root repo, bahasa id (data/), en = data/en/. */
+     node _kerja/buat_word.js [folder_keluaran] [id|en] [KODE,KODE,…]
+   Default: folder "Modul Word" di root repo, bahasa id (data/), en = data/en/.
+   Argumen ke-3 (opsional) = hanya bab itu, satu file per volume (sampel 專家評鑑 2026-12-13:
+     node _kerja/buat_word.js "05 Thesis Carli/Modul Word" id B01,B09,B11,B15,B20,B24,B30,B40). */
 const fs = require('fs');
 const path = require('path');
 const {
@@ -14,6 +16,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'Modul Word'));
 const LANG = process.argv[3] || 'id';
 const DATA = path.join(ROOT, 'data', LANG === 'en' ? 'en' : '');
+const PILIH = process.argv[4] ? process.argv[4].split(',') : null;
 const T = (id, en) => (LANG === 'en' ? en : id);
 
 const FONT = { ascii: 'Calibri', hAnsi: 'Calibri', eastAsia: 'DFKai-SB', cs: 'Calibri' };
@@ -151,6 +154,11 @@ function hd(size, before, after) {
 
 async function volume(n) {
   const d = JSON.parse(fs.readFileSync(path.join(DATA, `modul_vol${n}.json`), 'utf8'));
+  if (PILIH) {
+    d.modules = d.modules.filter(m => PILIH.includes(m.code));
+    d.title += T(` — ${d.modules.length} bab terpilih`, ` — ${d.modules.length} selected units`);
+    d.subtitle = d.modules.map(m => m.code).join(' · ');
+  }
   const isi = [
     p([run(d.title, { bold: true, size: 44, color: '1F3A5F' })], { alignment: AlignmentType.CENTER, spacing: { before: 2400, after: 200 } }),
     p([run(d.subtitle, { size: 26, color: '555555' })], { alignment: AlignmentType.CENTER, spacing: { after: 200 } }),
@@ -186,4 +194,7 @@ async function volume(n) {
   console.log(nama, d.modules.length, 'modul');
 }
 
-(async () => { for (const n of [1, 2, 3]) await volume(n); })();
+(async () => {
+  const vols = PILIH ? [...new Set(PILIH.map(k => ' ABC'.indexOf(k[0])))] : [1, 2, 3];
+  for (const n of vols) await volume(n);
+})();
