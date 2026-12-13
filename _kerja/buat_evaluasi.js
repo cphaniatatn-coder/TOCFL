@@ -38,7 +38,7 @@ const SAMPEL = VN === 2 && ARGS.includes('sampel') ? [
   ['B40', '因為我生病了，所以今天不能上課。', '身體、醫療', '6.0%', '因為……所以……、但是'],
 ] : null;
 const KODE = SAMPEL ? SAMPEL.map(r => r[0]).join('、') : '';
-const LINK_M = k => `https://cphaniatatn-coder.github.io/TOCFL/#/m/${k}/0`;
+const LINK_EVAL = 'https://cphaniatatn-coder.github.io/TOCFL-evaluasi/';   // app khusus 8 單元 (py _kerja/buat_penilai.py)
 const FONT = { ascii: 'Times New Roman', hAnsi: 'Times New Roman', eastAsia: '標楷體', cs: 'Times New Roman' };
 const W = 9638; // A4 lebar 11906 - margin 2×1134
 
@@ -192,7 +192,7 @@ if (SAMPEL) {
       .map((r, i) => new TableRow({ cantSplit: true, tableHeader: i === 0,
         children: r.map((x, j) => cell(x, CW[j], { bold: i === 0, fill: i === 0 ? 'D9D9D9' : undefined, center: i === 0 || j === 0, size: 21 })) })),
   }));
-  body.push(p(`評鑑資料包括：（1）${SAMPEL.length} 個單元全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。各單元連結為 ${LINK_M('單元代碼')}，例如 ${LINK_M('B01')}；第二冊模擬考試：${LINK(2)}/ujian。評鑑方式如下：`,
+  body.push(p(`評鑑資料包括：（1）${SAMPEL.length} 個單元全文（Word 檔：情境、對話、詞彙、語法）；（2）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。數位教材網址：${LINK_EVAL}（只包含這 ${SAMPEL.length} 個單元，以及由這些單元題目組成的模擬考試與詞彙練習）。評鑑方式如下：`,
     { ...para, spacing: { before: 160, after: 80, line: 300 } }));
 }
 (SAMPEL ? [

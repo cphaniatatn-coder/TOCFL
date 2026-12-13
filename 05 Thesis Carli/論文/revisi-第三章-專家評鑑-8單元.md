@@ -68,7 +68,7 @@ Letakkan di 第三節 一 atau di awal 第五節 二 (pilih satu).
 
 • Butir 6 kini: 「單元之間（B01 → B40）由易到難排列，難度循序漸進。」
 
-• Bahan yang diterima guru: Word 8 單元 + link app (tiap 單元 dan 模擬考試 第二冊).
+• Bahan yang diterima guru: Word 8 單元 + app khusus penilai <https://cphaniatatn-coder.github.io/TOCFL-evaluasi/> (hanya 8 單元; ujian simulasi & latihan kosakata diambil dari 8 單元 itu).
 
 ## D. 第五節 二 — paragraf desain analisis (tulis ulang)
 
