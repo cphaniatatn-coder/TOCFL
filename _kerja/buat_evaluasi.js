@@ -192,7 +192,7 @@ if (SAMPEL) {
       .map((r, i) => new TableRow({ cantSplit: true, tableHeader: i === 0,
         children: r.map((x, j) => cell(x, CW[j], { bold: i === 0, fill: i === 0 ? 'D9D9D9' : undefined, center: i === 0 || j === 0, size: 21 })) })),
   }));
-  body.push(p(`評鑑資料包括：（1）${SAMPEL.length} 個單元全文（Word 檔：情境、對話、詞彙、語法）；（2）${SAMPEL.length} 個單元的練習與單元測驗（Word 檔：題目、聽力錄音內容、答案與解析）；（3）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。數位教材網址：${LINK_EVAL}（只包含這 ${SAMPEL.length} 個單元，以及由這些單元題目組成的模擬考試與詞彙練習）。評鑑方式如下：`,
+  body.push(p(`評鑑資料包括：（1）${SAMPEL.length} 個單元全文（Word 檔：情境、對話、詞彙、語法，以及各單元的練習與單元測驗——題目、聽力錄音內容、答案與解析）；（2）數位教材（練習、單元測驗、模擬考試、音檔；手機、平板或電腦皆可使用，無須註冊）。數位教材網址：${LINK_EVAL}（只包含這 ${SAMPEL.length} 個單元，以及由這些單元題目組成的模擬考試與詞彙練習）。評鑑方式如下：`,
     { ...para, spacing: { before: 160, after: 80, line: 300 } }));
 }
 (SAMPEL ? [

@@ -2,8 +2,11 @@
 pilihan, kunci, dan 解析 (Indonesia). Keputusan Carli 2026-12-13 (lampiran form 8 單元; butir 24 boleh dilewati
 bila tidak bisa membaca Indonesia).
 
-    py _kerja/buat_word_soal.py [KODE,KODE,…] [keluaran.docx]
-    default: 8 單元 penilai (buat_penilai.PILIH) → "05 Thesis Carli/Modul Word/Modul Volume 2 - A1 — 8 bab terpilih (題目與解答).docx"
+    py _kerja/buat_word_soal.py [KODE,KODE,…] [keluaran.docx] [terpisah]
+    default (keputusan Carli 2026-12-13: "simpan dalam word yang sudah ada"): soal DISISIPKAN ke Word modul
+    "05 Thesis Carli/Modul Word/Modul Volume 2 - A1 — 8 bab terpilih.docx" — di akhir tiap bab (sesudah 語法聚焦).
+    Jalankan SESUDAH `node _kerja/buat_word.js "05 Thesis Carli/Modul Word" id B01,B09,…` (file yang sudah berisi
+    soal ditolak supaya tidak dobel). `terpisah` = dokumen sendiri "… (題目與解答).docx" seperti versi pertama.
 
 Gambar img/soal/*.svg dirender ke PNG lewat Playwright (cache di %TEMP%/tocfl_png_soal). Butuh python-docx & playwright.
 """
@@ -20,8 +23,14 @@ K = Path(__file__).resolve().parent; R = K.parent
 sys.path.insert(0, str(K))
 from buat_penilai import PILIH
 
-KODE = sys.argv[1].split(',') if len(sys.argv) > 1 else [x[0] for x in PILIH]
-OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else R / '05 Thesis Carli' / 'Modul Word' / 'Modul Volume 2 - A1 — 8 bab terpilih (題目與解答).docx'
+ARG = [a for a in sys.argv[1:] if a != 'terpisah']
+GABUNG = 'terpisah' not in sys.argv[1:]
+KODE = ARG[0].split(',') if ARG else [x[0] for x in PILIH]
+WORD = R / '05 Thesis Carli' / 'Modul Word'
+OUT = Path(ARG[1]) if len(ARG) > 1 else WORD / ('Modul Volume 2 - A1 — 8 bab terpilih.docx' if GABUNG
+                                              else 'Modul Volume 2 - A1 — 8 bab terpilih (題目與解答).docx')
+LATIN, HANZI = ('Calibri', 'DFKai-SB') if GABUNG else ('Times New Roman', '標楷體')   # ikut font Word modul
+JUDUL_SOAL = '練習與單元測驗 · Soal & jawaban'
 CACHE = Path(tempfile.gettempdir()) / 'tocfl_png_soal'
 
 BAGIAN = {  # awalan part → nama Mandarin
@@ -57,19 +66,22 @@ def png_semua(ids):
 
 
 # ---------- dokumen ----------
-d = docx.Document()
-sec = d.sections[0]
-sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-for s in ('left_margin', 'right_margin'): setattr(sec, s, Cm(2))
-for s in ('top_margin', 'bottom_margin'): setattr(sec, s, Cm(2))
-st = d.styles['Normal']; st.font.name = 'Times New Roman'; st.font.size = Pt(12)
-st.element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), '標楷體')
-st.paragraph_format.space_after = Pt(2)
+if GABUNG:
+    d = docx.Document(OUT)
+else:
+    d = docx.Document()
+    sec = d.sections[0]
+    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
+    for s in ('left_margin', 'right_margin'): setattr(sec, s, Cm(2))
+    for s in ('top_margin', 'bottom_margin'): setattr(sec, s, Cm(2))
+    st = d.styles['Normal']; st.font.name = LATIN; st.font.size = Pt(12)
+    st.element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), HANZI)
+    st.paragraph_format.space_after = Pt(2)
 
 
 def run(p, text, size=None, bold=False, italic=False, color=None):
     r = p.add_run(text); r.bold = bold; r.italic = italic
-    r.font.name = 'Times New Roman'; r._element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), '標楷體')
+    r.font.name = LATIN; r._element.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), HANZI)
     if size: r.font.size = Pt(size)
     if color: r.font.color.rgb = RGBColor.from_string(color)
     return r
@@ -85,10 +97,17 @@ def para(text='', size=None, bold=False, italic=False, color=None, align=None, b
     return p
 
 
-def heading(text, level):
-    h = d.add_heading(level=level)
-    run(h, text, {1: 18, 2: 14, 3: 12}[level], bold=True, color='1F3A5F')
+def heading(text, level, baru=False):
+    if GABUNG:   # gaya Heading{N} milik Word modul (docx-js) → ikut masuk daftar isi
+        h = d.add_paragraph()
+        h._p.get_or_add_pPr().insert(0, docx.oxml.parse_xml(
+            f'<w:pStyle xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:val="Heading{level}"/>'))
+        run(h, text)
+    else:
+        h = d.add_heading(level=level)
+        run(h, text, {1: 18, 2: 14, 3: 12}[level], bold=True, color='1F3A5F')
     h.paragraph_format.keep_with_next = True
+    if baru: h.paragraph_format.page_break_before = True
     return h
 
 
@@ -167,29 +186,60 @@ def main():
                 ids.add(x['img'])
     png_semua(sorted(ids))
 
-    para('《華語文能力測驗入門基礎級數位教材》', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER, before=60)
-    para(f'第二冊 A1　{len(mods)} 個單元：練習與單元測驗', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER)
-    para('（題目、聽力錄音內容、答案與解析）', 12, align=WD_ALIGN_PARAGRAPH.CENTER, after=24)
-    for s in [
+    PENGANTAR = [
         f'本文件收錄 {"、".join(KODE)} 各單元的「溝通任務」練習（每單元 12 題）與「單元測驗」（每單元 10 題），供評鑑老師檢視題目、答案與誘答選項。題型依 TOCFL 入門基礎級聽力（第一至四部分）與閱讀（第一至五部分）的正式題型編寫。',
         '在數位教材中，聽力題只播放錄音，學習者看不到錄音內容；選項圖片的說明與解析也要在作答以後才會出現。本文件為了方便評鑑，全部直接列出。音檔、作答流程與介面，請在數位教材中實際操作：https://cphaniatatn-coder.github.io/TOCFL-evaluasi/',
         '本教材的學習者為印尼籍學生，因此解析以印尼文撰寫。不懂印尼文的老師，評鑑表第 24 題（解析）請略過。',
-    ]:
-        p = para(s, after=6); p.paragraph_format.first_line_indent = Cm(0.85); p.paragraph_format.line_spacing = 1.3
+    ]
+    body = d.element.body
+    if GABUNG:
+        if any(p.text.startswith(JUDUL_SOAL) for p in d.paragraphs):
+            raise SystemExit(f'{OUT.name} sudah berisi soal — buat ulang dulu dengan buat_word.js')
+        h1 = [p for p in d.paragraphs if p.style.name == 'Heading 1']
+        def jangkar(p):   # buat_word.js menaruh paragraf ganti-halaman tepat sebelum judul bab
+            e = p._p.getprevious()
+            return e if e is not None and e.find('.//' + qn('w:br')) is not None and not ''.join(e.itertext()).strip() else p._p
+        awal = {p.text.split(' · ')[0]: jangkar(p) for p in h1}
+        assert all(k in awal for k in KODE), 'bab tidak ditemukan di Word modul'
+        # sampul: subjudul + pengantar soal (sebelum "Daftar isi")
+        sub = next(p for p in d.paragraphs if p.text.startswith('Modul TOCFL Band A'))
+        sub.runs[0].text = 'Modul TOCFL Band A — dialog, kosakata, tata bahasa, soal latihan & Tes Bab (題目與解答)'
+        n0 = len(body)
+        para('關於「練習與單元測驗」', 12, True, color='1F3A5F', before=18, after=4)
+        for t in PENGANTAR:
+            p = para(t, 11, after=4); p.paragraph_format.first_line_indent = Cm(0.85); p.paragraph_format.line_spacing = 1.2
+        baru = list(body)[n0 - 1:-1]
+        for e in reversed(baru): sub._p.addnext(e)
+    else:
+        para('《華語文能力測驗入門基礎級數位教材》', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER, before=60)
+        para(f'第二冊 A1　{len(mods)} 個單元：練習與單元測驗', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER)
+        para('（題目、聽力錄音內容、答案與解析）', 12, align=WD_ALIGN_PARAGRAPH.CENTER, after=24)
+        for t in PENGANTAR:
+            p = para(t, after=6); p.paragraph_format.first_line_indent = Cm(0.85); p.paragraph_format.line_spacing = 1.3
     for m in mods:
-        d.add_page_break()
-        heading(f'{m["code"]}　{m["title"]}', 1)
-        info = next((x for x in PILIH if x[0] == m['code']), None)
-        if info: para(f'情境類別：{info[1]}　語法點：{info[3]}', 10, color='555555', after=6)
+        n0 = len(body)
+        if GABUNG:
+            heading(JUDUL_SOAL, 2, baru=True)
+            para('答題後才出現的錄音內容、答案與解析，此處直接列出。', 10, italic=True, color='777777', after=4)
+        else:
+            d.add_page_break()
+            heading(f'{m["code"]}　{m["title"]}', 1)
+            info = next((x for x in PILIH if x[0] == m['code']), None)
+            if info: para(f'情境類別：{info[1]}　語法點：{info[3]}', 10, color='555555', after=6)
         for judul, ts in (('一、溝通任務（練習）', m['tasks']), ('二、單元測驗', bank[m['code']])):
-            heading(f'{judul}　共 {len(ts)} 題', 2)
+            heading(f'{judul}　共 {len(ts)} 題', 3 if GABUNG else 2)
             for i, t in enumerate(ts, 1):
                 soal(i, t)
+        if GABUNG:   # pindahkan ke akhir bab ini = sebelum judul bab berikutnya
+            j = KODE.index(m['code'])
+            nxt = [awal[k] for k in KODE[j + 1:]]
+            if nxt:
+                for e in list(body)[n0 - 1:-1]: nxt[0].addprevious(e)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     d.core_properties.title = OUT.stem
     d.save(OUT)
     n = sum(len(m['tasks']) + len(bank[m['code']]) for m in mods)
-    print(f'ditulis {OUT} · {len(mods)} 單元 · {n} soal · {len(ids)} gambar')
+    print(f'ditulis {OUT}{" (disisipkan ke Word modul)" if GABUNG else ""} · {len(mods)} 單元 · {n} soal · {len(ids)} gambar')
 
 
 if __name__ == '__main__':
