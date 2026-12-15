@@ -1,15 +1,14 @@
-"""Bangun app 專家評鑑 (khusus penilai) dari app utama: HANYA 8 單元 第二冊 A1.
+"""Bangun app 專家評鑑 (khusus penilai) dari app utama: HANYA 9 單元 (A0、A1、A2 masing-masing 前/中/後段 satu).
 
-Keputusan Carli & 陳老師 2026-12-13: ketiga 專家 menilai 8 單元 yang sama — satu per情境類別 tertinggi di mock test
-(500 butir, analisis-ujian-tocfl.md Bagian 8; total 80,6%). Daftar = PILIH di bawah (sama dengan SAMPEL di
-_kerja/buat_evaluasi.js — ubah keduanya bersama).
+Keputusan Carli & 陳老師 2026-12-15 (建議說明: 分層目的性抽樣; Teddlie & Yu, 2007): ketiga 專家 mengoperasikan
+ke-9 單元 yang sama. Daftar = PILIH di bawah (sama dengan UNIT di _kerja/buat_evaluasi_v4.py — ubah keduanya bersama).
 
     py _kerja/buat_penilai.py      → sinkronkan folder repo penilai (OUT), lalu commit & push di sana
 
-Isi: data hanya 8 單元 (modul, soal latihan, Tes Bab; ujian simulasi & latihan kosakata otomatis hanya dari 8 單元 ini),
-beranda Mandarin (_kerja/penilai/web/js/penilai.js), audio & JS/CSS/gambar dari app utama. Penyimpanan berawalan
-tocflpenilai_ (terpisah dari app utama & versi siswa), tanpa pengiriman ke Google Sheet, Bahasa Indonesia saja.
-Repo penilai TIDAK diedit tangan.
+Isi: data hanya 9 單元 (modul, soal latihan, Tes Bab; latihan kosakata & ujian per volume hanya dari 單元 ini),
+beranda Mandarin + 抽樣模擬測驗 10 題 (_kerja/penilai/web/js/penilai.js), audio & JS/CSS/gambar dari app utama.
+Penyimpanan berawalan tocflpenilai_ (terpisah dari app utama & versi siswa), tanpa pengiriman ke Google Sheet,
+Bahasa Indonesia saja. Repo penilai TIDAK diedit tangan.
 """
 import fnmatch, hashlib, json, re, sys
 from pathlib import Path
@@ -19,15 +18,16 @@ sys.path.insert(0, str(K))
 from buat_audio import nama, PEMBICARA
 
 OUT = (R.parent / 'tocfl-penilai').resolve()
-PILIH = [  # kode, 情境類別, persen di mock test, grammar (label rapi, sama dengan form)
-    ['B01', '休閒、娛樂', '10.2%', '會、能'],
-    ['B09', '日常起居', '17.0%', '幫、V了'],
-    ['B11', '職業', '8.0%', '從……到……、開始 V'],
-    ['B15', '教育、學習', '9.6%', '用、V得＋補語'],
-    ['B20', '購物、商店', '11.8%', '太 Vs 了、有（一）點 Vs'],
-    ['B24', '餐飲、烹飪', '8.0%', '和、又……又……'],
-    ['B30', '交通、旅遊', '10.0%', '從……往……、V到／在'],
-    ['B40', '身體、醫療', '6.0%', '因為……所以……、但是'],
+PILIH = [  # kode, volume, 段, 情境類別, 語法 (label rapi, sama dengan form)
+    ['A06', 1, '前', '休閒、娛樂', '不＋V／Vs'],
+    ['A10', 1, '中', '日常起居', '無新的 TBCL 語法點（時間表達與複習）'],
+    ['A19', 1, '後', '購物、商店', '的（我的衣服、白的）'],
+    ['B09', 2, '前', '日常起居', '幫＋人＋V、句末「了」'],
+    ['B30', 2, '中', '交通、旅遊', '從……往……、V到／在'],
+    ['B40', 2, '後', '身體、醫療', '因為……所以……、但是'],
+    ['C16', 3, '前', '職業', '必須、不用／不必'],
+    ['C35', 3, '中', '教育、學習', '叫＋人、A叫B＋V'],
+    ['C48', 3, '後', '餐飲、烹飪', '是不是＋VP、那（承接）'],
 ]
 KODE = [x[0] for x in PILIH]
 JS = ['media.js', 'lang.js', 'app.js', 'modul.js', 'latihan.js', 'ujian.js', 'kirim.js']
@@ -44,17 +44,13 @@ def salin_js(f):
         a = "is(s) { return cyrb53(`lang|${String(s).trim().toLowerCase()}`).toString(36) === this.HASH; },"
         assert a in s, 'lang.js berubah — sesuaikan buat_penilai.py'
         s = s.replace(a, 'is() { return false; },')
-    if f == 'app.js':                                 # hanya Volume 2
-        n = len(re.findall(r"^  \{ num: [13], .*\n", s, re.M))
-        assert n == 2, 'VOLUMES di app.js berubah — sesuaikan buat_penilai.py'
-        s = re.sub(r"^  \{ num: [13], .*\n", '', s, flags=re.M)
     if f == 'kirim.js':
         assert "const KIRIM_URL = '';" in s, 'kirim.js: KIRIM_URL terisi — penilai tidak boleh mengirim data'
     return s
 
 
 def audio(mods, bank):
-    """Nama file audio yang dipakai 8 單元 (logika sama dengan kumpulkan() di buat_audio.py)."""
+    """Nama file audio yang dipakai 單元 terpilih (logika sama dengan kumpulkan() di buat_audio.py)."""
     kunci = set()
     def tambah(prof, text):   # prof = kunci nama file: profil pembicara, N (narator) atau W (kosakata)
         text = (text or '').strip()
@@ -83,20 +79,25 @@ def audio(mods, bank):
 def main():
     F = {}
     rencana = baca(R / 'data' / 'rencana.json')
-    plan2 = [m for m in rencana['2'] if m['code'] in KODE]
-    vol2 = baca(R / 'data' / 'modul_vol2.json')
-    vol2['modules'] = [m for m in vol2['modules'] if m['code'] in KODE]
+    mods = []
+    rencana_baru = {}
+    for v in ('1', '2', '3'):
+        kode_v = [k for k, vol, *_ in PILIH if str(vol) == v]
+        rencana_baru[v] = [m for m in rencana[v] if m['code'] in kode_v]
+        data = baca(R / 'data' / f'modul_vol{v}.json')
+        data['modules'] = [m for m in data['modules'] if m['code'] in kode_v]
+        assert [m['code'] for m in rencana_baru[v]] == kode_v == [m['code'] for m in data['modules']], f'kode 單元 vol{v} tidak ditemukan'
+        F[f'data/modul_vol{v}.json'] = padat(data)
+        mods += data['modules']
     bank = {k: v for k, v in baca(R / 'data' / 'bank_soal.json').items() if k in KODE}
-    assert [m['code'] for m in plan2] == KODE == [m['code'] for m in vol2['modules']], 'kode 單元 tidak ditemukan'
-    assert set(bank) == set(KODE), 'bank soal 8 單元 tidak lengkap'
-    F['data/rencana.json'] = padat({'1': [], '2': plan2, '3': []})
-    F['data/modul_vol2.json'] = padat(vol2)
+    assert set(bank) == set(KODE), 'bank soal 單元 terpilih tidak lengkap'
+    F['data/rencana.json'] = padat(rencana_baru)
     F['data/bank_soal.json'] = padat(bank)
 
     for f in JS:
         F[f'js/{f}'] = salin_js(f).encode()
     F['js/penilai.js'] = (P / 'web' / 'js' / 'penilai.js').read_text(encoding='utf-8') \
-        .replace('const PENILAI_8 = [];', f'const PENILAI_8 = {json.dumps(PILIH, ensure_ascii=False)};').encode()
+        .replace('const PENILAI = [];', f'const PENILAI = {json.dumps(PILIH, ensure_ascii=False)};').encode()
     for f in ('style.css', 'kai.css'):
         F[f'css/{f}'] = R / 'css' / f
 
@@ -112,7 +113,7 @@ def main():
     for f in (R / 'img').rglob('*'):
         if f.is_file() and not f.name.startswith('.'):
             F[f.relative_to(R).as_posix()] = f
-    perlu = audio(vol2['modules'], bank)
+    perlu = audio(mods, bank)
     ada = 0
     for n in sorted(perlu):
         src = R / 'audio' / 'tts' / f'{n}.mp3'
@@ -120,7 +121,7 @@ def main():
             F[f'audio/tts/{n}.mp3'] = src; ada += 1
     F['.nojekyll'] = b''
     F['README.md'] = (
-        '# TOCFL Band A — versi 專家評鑑\n\n8 單元 第二冊 A1 (' + '、'.join(KODE) + ') untuk penilaian guru ahli. '
+        '# TOCFL Band A — versi 專家評鑑\n\n9 單元 (A0、A1、A2 masing-masing 前/中/後段: ' + '、'.join(KODE) + ') untuk penilaian guru ahli. '
         'Progres hanya tersimpan di perangkat; tidak ada data yang dikirim.\n\n'
         '**Jangan edit repo ini langsung.** Semua file dibuat ulang oleh `py _kerja/buat_penilai.py` di repo utama '
         '(`cphaniatatn-coder/TOCFL`).\n\n'

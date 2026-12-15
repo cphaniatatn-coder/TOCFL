@@ -153,7 +153,9 @@ function hd(size, before, after) {
 }
 
 async function volume(n) {
-  const d = JSON.parse(fs.readFileSync(path.join(DATA, `modul_vol${n}.json`), 'utf8'));
+  // n = nomor volume, atau daftar volume (PILIH lintas volume → satu dokumen gabungan, mis. 9 單元 專家評鑑)
+  const baca = v => JSON.parse(fs.readFileSync(path.join(DATA, `modul_vol${v}.json`), 'utf8'));
+  const d = Array.isArray(n) ? { title: 'TOCFL Band A - ' + n.map(v => ['A0', 'A1', 'A2'][v - 1]).join(' '), modules: n.flatMap(v => baca(v).modules) } : baca(n);
   if (PILIH) {
     d.modules = d.modules.filter(m => PILIH.includes(m.code));
     d.title += T(` — ${d.modules.length} bab terpilih`, ` — ${d.modules.length} selected units`);
@@ -195,6 +197,7 @@ async function volume(n) {
 }
 
 (async () => {
-  const vols = PILIH ? [...new Set(PILIH.map(k => ' ABC'.indexOf(k[0])))] : [1, 2, 3];
+  const pv = PILIH ? [...new Set(PILIH.map(k => ' ABC'.indexOf(k[0])))].sort() : null;
+  const vols = !pv ? [1, 2, 3] : pv.length > 1 ? [pv] : pv;
   for (const n of vols) await volume(n);
 })();

@@ -1,11 +1,11 @@
 """Word 題目與解答 untuk 專家評鑑: soal latihan (12) + Tes Bab (10) per 單元, dengan teks rekaman 聽力, gambar,
-pilihan, kunci, dan 解析 (Indonesia). Keputusan Carli 2026-12-13 (lampiran form 8 單元; butir 24 boleh dilewati
-bila tidak bisa membaca Indonesia).
+pilihan, kunci, dan 解析 (Indonesia). Keputusan Carli 2026-12-13; sejak 2026-12-15 = 9 單元 A0–A2 (butir berbahasa
+Indonesia di form boleh dijawab NA bila tidak bisa membaca Indonesia).
 
     py _kerja/buat_word_soal.py [KODE,KODE,…] [keluaran.docx] [terpisah]
     default (keputusan Carli 2026-12-13: "simpan dalam word yang sudah ada"): soal DISISIPKAN ke Word modul
-    "05 Thesis Carli/Modul Word/Modul Volume 2 - A1 — 8 bab terpilih.docx" — di akhir tiap bab (sesudah 語法聚焦).
-    Jalankan SESUDAH `node _kerja/buat_word.js "05 Thesis Carli/Modul Word" id B01,B09,…` (file yang sudah berisi
+    "05 Thesis Carli/Modul Word/Modul TOCFL Band A - A0 A1 A2 — 9 bab terpilih.docx" — di akhir tiap bab (sesudah
+    語法聚焦). Jalankan SESUDAH `node _kerja/buat_word.js "05 Thesis Carli/Modul Word" id A06,A10,…` (file yang sudah berisi
     soal ditolak supaya tidak dobel). `terpisah` = dokumen sendiri "… (題目與解答).docx" seperti versi pertama.
 
 Gambar img/soal/*.svg dirender ke PNG lewat Playwright (cache di %TEMP%/tocfl_png_soal). Butuh python-docx & playwright.
@@ -27,8 +27,8 @@ ARG = [a for a in sys.argv[1:] if a != 'terpisah']
 GABUNG = 'terpisah' not in sys.argv[1:]
 KODE = ARG[0].split(',') if ARG else [x[0] for x in PILIH]
 WORD = R / '05 Thesis Carli' / 'Modul Word'
-OUT = Path(ARG[1]) if len(ARG) > 1 else WORD / ('Modul Volume 2 - A1 — 8 bab terpilih.docx' if GABUNG
-                                              else 'Modul Volume 2 - A1 — 8 bab terpilih (題目與解答).docx')
+NAMA = f'Modul TOCFL Band A - A0 A1 A2 — {len(KODE)} bab terpilih'
+OUT = Path(ARG[1]) if len(ARG) > 1 else WORD / (f'{NAMA}.docx' if GABUNG else f'{NAMA} (題目與解答).docx')
 LATIN, HANZI = ('Calibri', 'DFKai-SB') if GABUNG else ('Times New Roman', '標楷體')   # ikut font Word modul
 JUDUL_SOAL = '練習與單元測驗 · Soal & jawaban'
 CACHE = Path(tempfile.gettempdir()) / 'tocfl_png_soal'
@@ -175,10 +175,10 @@ def soal(no, t):
 
 
 def main():
-    vol = json.loads((R / 'data' / 'modul_vol2.json').read_text(encoding='utf-8'))
+    vol = {'modules': [m for v in (1, 2, 3) for m in json.loads((R / 'data' / f'modul_vol{v}.json').read_text(encoding='utf-8'))['modules']]}
     bank = json.loads((R / 'data' / 'bank_soal.json').read_text(encoding='utf-8'))
     mods = [m for k in KODE for m in vol['modules'] if m['code'] == k]
-    assert len(mods) == len(KODE), 'kode 單元 tidak ditemukan di modul_vol2.json'
+    assert len(mods) == len(KODE), 'kode 單元 tidak ditemukan di modul_vol1–3.json'
     ids = set()
     for m in mods:
         for t in m['tasks'] + bank[m['code']]:
@@ -189,7 +189,7 @@ def main():
     PENGANTAR = [
         f'本文件收錄 {"、".join(KODE)} 各單元的「溝通任務」練習（每單元 12 題）與「單元測驗」（每單元 10 題），供評鑑老師檢視題目、答案與誘答選項。題型依 TOCFL 入門基礎級聽力（第一至四部分）與閱讀（第一至五部分）的正式題型編寫。',
         '在數位教材中，聽力題只播放錄音，學習者看不到錄音內容；選項圖片的說明與解析也要在作答以後才會出現。本文件為了方便評鑑，全部直接列出。音檔、作答流程與介面，請在數位教材中實際操作：https://cphaniatatn-coder.github.io/TOCFL-evaluasi/',
-        '本教材的學習者為印尼籍學生，因此解析以印尼文撰寫。不懂印尼文的老師，評鑑表第 24 題（解析）請略過。',
+        '本教材的解析以印尼文撰寫。不懂印尼文的老師，評鑑表中標示「以印尼文呈現」的題目請勾選 NA。',
     ]
     body = d.element.body
     if GABUNG:
@@ -212,7 +212,7 @@ def main():
         for e in reversed(baru): sub._p.addnext(e)
     else:
         para('《華語文能力測驗入門基礎級數位教材》', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER, before=60)
-        para(f'第二冊 A1　{len(mods)} 個單元：練習與單元測驗', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER)
+        para(f'A0、A1、A2　{len(mods)} 個單元：練習與單元測驗', 16, True, align=WD_ALIGN_PARAGRAPH.CENTER)
         para('（題目、聽力錄音內容、答案與解析）', 12, align=WD_ALIGN_PARAGRAPH.CENTER, after=24)
         for t in PENGANTAR:
             p = para(t, after=6); p.paragraph_format.first_line_indent = Cm(0.85); p.paragraph_format.line_spacing = 1.3
@@ -225,7 +225,7 @@ def main():
             d.add_page_break()
             heading(f'{m["code"]}　{m["title"]}', 1)
             info = next((x for x in PILIH if x[0] == m['code']), None)
-            if info: para(f'情境類別：{info[1]}　語法點：{info[3]}', 10, color='555555', after=6)
+            if info: para(f'情境類別：{info[3]}　語法點：{info[4]}', 10, color='555555', after=6)
         for judul, ts in (('一、溝通任務（練習）', m['tasks']), ('二、單元測驗', bank[m['code']])):
             heading(f'{judul}　共 {len(ts)} 題', 3 if GABUNG else 2)
             for i, t in enumerate(ts, 1):
